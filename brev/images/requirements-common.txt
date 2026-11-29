@@ -1,8 +1,16 @@
 # Core science stack shared by every week's image
-numpy >= 2.0, < 3
-pandas >= 2.2
-scipy >= 1.14
-scikit-learn >= 1.6
+#
+# numpy/pandas/scipy/scikit-learn are capped at the versions the course was
+# last verified on. Unpinned, the Nov 2026 rebuild pulled pandas 3.1.1 +
+# scikit-learn 1.9.1, and fetch_openml('boston', ..., parser='auto') (week 1
+# day 2) crashed in sklearn's ARFF parser ("expected string or bytes-like
+# object, got 'int"). Verified working: numpy 2.3.3, pandas 3.0.6,
+# scipy 1.16.2, scikit-learn 1.8.0. Raise a cap only after re-running the
+# week 1-5 notebooks on the new versions.
+numpy >= 2.0, < 2.4
+pandas >= 2.2, < 3.1
+scipy >= 1.14, < 1.17
+scikit-learn >= 1.6, < 1.9
 xgboost >= 2.1
 matplotlib >= 3.9
 seaborn >= 0.13

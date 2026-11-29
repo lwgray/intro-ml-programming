@@ -12,6 +12,6 @@ Go to [brev.nvidia.com](https://brev.nvidia.com/), log in, and switch to the **J
     |---|---|---|
     |1–7|CPU · 4 vCPU / 16 GB|64 GB|
     |8–10|GPU · NVIDIA L4 (T4 if unavailable)|128 GB|
-    |11|GPU · NVIDIA L4|150 GB|
+    |11|GPU · NVIDIA L4 (fallback — Week 11 is designed for students' own laptops)|150 GB|
     
 5. **Review page:** name it `intro-ml-weekN` → Create Launchable → View Deploy Page. **Save the deploy-page URL** — that's what students get.

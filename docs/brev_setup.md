@@ -64,7 +64,7 @@ Nsight/TURN pieces removed:
 | 1–7 | CPU · 4 vCPU / 16 GB | 64 GB |
 | 8–9 | GPU · NVIDIA L4 22 GB (T4 floor, L40S stretch) | 128 GB |
 | 10 | GPU · NVIDIA L4 22 GB | 128 GB |
-| 11 | GPU · NVIDIA L4 22 GB | 150 GB |
+| 11 | GPU · NVIDIA L4 22 GB — the **fallback**: Week 11 is designed for students' own laptops (see below) | 150 GB |
 
 **Review page**
 - Name it `intro-ml-weekN` → Create Launchable → View Deploy Page. Share that
@@ -84,9 +84,36 @@ Nsight/TURN pieces removed:
   `git pull --ff-only` at every boot. Rebuild images only when dependencies,
   prefetch scripts, or entrypoints change (the workflow triggers itself on
   `brev/**` changes).
-- **Smoke tests:** deploy with env `IML_RUN_TESTS=1` to run
-  `weekN/brev/test.bash` (if present) during the base service; output lands in
-  `/intro-ml-programming/logs/test.log`.
+- **Week 11 is laptop-first.** Since the August 2026 restructure, Week 11 runs
+  on students' own laptops (its pre-class setup notebook downloads the models).
+  Its Launchable is the GPU fallback for students whose laptops can't keep up;
+  every model the week uses (SmolLM2-1.7B, Phi-3-mini, Stable Diffusion 1.5,
+  and the sentiment/NER/zero-shot pipelines) is already baked into the image,
+  so students on Brev skip the setup notebook.
+- **The Rebuild with an LLM homework** (every week's
+  `student_materials/rebuild_with_llm/`) runs in the same image; its data ships
+  in the repo, so nothing extra is baked in. Students direct their own AI
+  assistant, which runs outside Brev, so tell them to download that week's
+  `assistant_folder/` into an empty folder on their laptop for the assistant,
+  and to run the code in the notebook on Brev. Single files download with
+  JupyterLab's right-click → Download; weeks 9 and 11 have subfolders, so zip
+  first in a JupyterLab terminal (`cd` to the week's `rebuild_with_llm/`, then
+  `python -m zipfile -c assistant_folder.zip assistant_folder/` — the images
+  don't include the `zip` program) and download the zip.
+- **Smoke tests:** the entrypoint supports deploying with env
+  `IML_RUN_TESTS=1` to run `weekN/brev/test.bash` during the base service
+  (output in `/intro-ml-programming/logs/test.log`), but no week has a
+  `test.bash` yet — so for now, smoke-test by hand: boot the instance, confirm
+  JupyterLab opens on the right notebook, and run a data-loading cell with no
+  download progress bars.
+- **Dependency pins.** An image rebuild installs the newest versions its
+  requirements allow. `brev/images/requirements-common.txt` caps numpy,
+  pandas, scipy and scikit-learn at the last verified versions, because
+  uncapped versions broke the week 1 Boston fetch in the Nov 2026 rebuild.
+  Raise a cap only after re-running the affected notebooks. A failed build
+  never replaces the published image — ghcr keeps serving the last good
+  `latest` — so a red build doesn't break running classes, but it does block
+  every later change to that image until fixed.
 
 ## Local development
 

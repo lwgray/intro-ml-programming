@@ -96,8 +96,10 @@ this course:
 - Hugging Face repo ids must be namespaced (`fancyzhx/ag_news`,
   `stanfordnlp/imdb` — bare `ag_news`/`imdb` now raise HfUriError). If
   notebooks use bare ids, FIX THE NOTEBOOKS TOO or class-day fails identically.
-  Also verify model repos still exist (e.g. Stable Diffusion 1.5 moved from
-  `runwayml/` to `sd-legacy/stable-diffusion-v1-5`).
+  Also verify model repos still exist and where they point (e.g. Stable
+  Diffusion 1.5: the original `runwayml/` repo was taken down, and the Hub now
+  redirects both `runwayml/…` and `sd-legacy/…` to
+  `stable-diffusion-v1-5/stable-diffusion-v1-5`; check the API, don't assume).
 - Big LLMs: `snapshot_download` (no RAM cost in CI), with ignore_patterns for
   gguf/onnx. Diffusers pipelines: use `from_pretrained` instead — their repos
   carry tens of GB of .ckpt/variant files a blind snapshot would pull.
@@ -109,6 +111,15 @@ this course:
   images install torch from the `download.pytorch.org/whl/cpu` index.
   Keras application weights are per-resolution for some nets (MobileNetV2) —
   prefetch each input_shape the notebooks use.
+
+**Dependency pins**
+- Cap the core science stack (numpy, pandas, scipy, scikit-learn, and anything
+  else the notebooks lean on) at the versions you actually verified the
+  notebooks on. An unpinned rebuild months later installs releases nobody
+  tested: here, pandas 3.1.1 + scikit-learn 1.9.1 broke
+  `fetch_openml('boston', ..., parser='auto')` in the week 1-5 image's prefetch,
+  and the same call is in a student notebook. Document each cap's reason next
+  to it in the requirements file.
 
 **Compose files**
 - CPU units' compose must NOT contain the nvidia device reservation (it fails
