@@ -1,0 +1,332 @@
+<title>From Demo to Product — Week 11 Day 2 Companion</title>
+<style>
+  :root {
+    --ground: #F5F7F6; --surface: #FFFFFF; --surface-2: #EDF1F0;
+    --ink: #182220; --ink-2: #5A6663; --ink-3: #8B9693;
+    --line: rgba(24,34,32,.14);
+    --accent: #1F7A86; --accent-ink: #FFF; --accent-soft: rgba(31,122,134,.10);
+    --danger: #BC2E1A; --danger-soft: rgba(188,46,26,.09);
+    --ok: #2C7A4B; --ok-soft: rgba(44,122,75,.10);
+    --cell-empty: #ECEFEE;
+    --shadow: 0 1px 2px rgba(24,34,32,.05), 0 4px 14px rgba(24,34,32,.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground:#0F1614; --surface:#17201D; --surface-2:#1D2724;
+      --ink:#E8EDEB; --ink-2:#9AA6A2; --ink-3:#6C7773;
+      --line:rgba(232,237,235,.14);
+      --accent:#5FC6D1; --accent-ink:#0F1614; --accent-soft:rgba(95,198,209,.12);
+      --danger:#F2765C; --danger-soft:rgba(242,118,92,.13);
+      --ok:#6BC98D; --ok-soft:rgba(107,201,141,.13);
+      --cell-empty:#222D29;
+      --shadow:0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+    }
+  }
+  :root[data-theme="light"] {
+    --ground:#F5F7F6; --surface:#FFFFFF; --surface-2:#EDF1F0;
+    --ink:#182220; --ink-2:#5A6663; --ink-3:#8B9693; --line:rgba(24,34,32,.14);
+    --accent:#1F7A86; --accent-ink:#FFF; --accent-soft:rgba(31,122,134,.10);
+    --danger:#BC2E1A; --danger-soft:rgba(188,46,26,.09);
+    --ok:#2C7A4B; --ok-soft:rgba(44,122,75,.10);
+    --cell-empty:#ECEFEE; --shadow:0 1px 2px rgba(24,34,32,.05), 0 4px 14px rgba(24,34,32,.06);
+  }
+  :root[data-theme="dark"] {
+    --ground:#0F1614; --surface:#17201D; --surface-2:#1D2724;
+    --ink:#E8EDEB; --ink-2:#9AA6A2; --ink-3:#6C7773; --line:rgba(232,237,235,.14);
+    --accent:#5FC6D1; --accent-ink:#0F1614; --accent-soft:rgba(95,198,209,.12);
+    --danger:#F2765C; --danger-soft:rgba(242,118,92,.13);
+    --ok:#6BC98D; --ok-soft:rgba(107,201,141,.13);
+    --cell-empty:#222D29; --shadow:0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin:0; background:var(--ground);
+    background-image: radial-gradient(color-mix(in srgb, var(--ink) 5%, transparent) 1px, transparent 1px);
+    background-size: 26px 26px;
+    color:var(--ink);
+    font-family: Seravek, "Gill Sans Nova", Ubuntu, Calibri, "Segoe UI", "DejaVu Sans", source-sans-pro, sans-serif;
+    font-size:16.5px; line-height:1.6;
+  }
+  .mono { font-family: ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace; }
+  main { max-width:920px; margin:0 auto; padding:48px 20px 80px; }
+  p { max-width:66ch; }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:2px; border-radius:4px; }
+
+  .eyebrow {
+    font-family: ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;
+    font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-2); margin:0 0 10px;
+  }
+  .eyebrow b { color:var(--accent); font-weight:700; }
+  h1 {
+    font-family: ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;
+    font-size:clamp(26px,4.6vw,38px); font-weight:700; letter-spacing:-.02em; line-height:1.15;
+    margin:0 0 14px; text-wrap:balance;
+  }
+  .lede { color:var(--ink-2); font-size:17.5px; margin:0 0 8px; }
+
+  .card {
+    background:var(--surface); border:1px solid var(--line); border-radius:14px;
+    box-shadow:var(--shadow); padding:clamp(18px,4vw,32px); margin:28px 0;
+  }
+  .card h2 {
+    font-family: ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;
+    font-size:12.5px; letter-spacing:.13em; text-transform:uppercase; font-weight:700;
+    color:var(--ink-2); margin:0 0 16px;
+  }
+  .card h2 .num { color:var(--accent); }
+  .halfnote { color:var(--ink-2); font-size:15px; margin:-6px 0 16px; }
+  .rowlabel {
+    font-family: ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;
+    font-size:12px; letter-spacing:.12em; text-transform:uppercase; font-weight:700;
+    color:var(--ink-2); margin:20px 0 8px;
+  }
+  .rowlabel .tag { color:var(--accent); }
+  .rhyme { font-size:13.5px; color:var(--ink-2); font-style:italic; margin:10px 0 0; max-width:66ch; }
+  .smallnote { font-size:12px; color:var(--ink-3); margin:8px 0 0; }
+
+  .chip {
+    font-family: ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;
+    font-size:15px; font-weight:600; background:var(--surface-2);
+    border:1.5px solid var(--line); border-radius:9px; padding:7px 13px; line-height:1.2;
+    display:inline-block;
+  }
+  .chip.special { border-style:dotted; color:var(--ink-2); }
+  .chip.star { border-color:var(--accent); color:var(--accent); background:var(--accent-soft); }
+
+  button {
+    font-family: ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;
+    font-size:14px; font-weight:700; border-radius:9px; padding:10px 18px;
+    cursor:pointer; border:1.5px solid transparent; transition:transform .08s ease;
+  }
+  button:active { transform:translateY(1px); }
+  .btn-primary { background:var(--accent); color:var(--accent-ink); }
+  .btn-ghost { background:transparent; color:var(--accent); border-color:var(--accent); }
+  .actions { display:flex; flex-wrap:wrap; gap:10px; margin:14px 0 0; }
+  .vbtn {
+    font-family: ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;
+    font-size:12.5px; font-weight:700; padding:7px 14px; border-radius:8px;
+    border:1.5px solid var(--accent); background:transparent; color:var(--accent); cursor:pointer;
+  }
+  .vbtn.active { background:var(--accent); color:var(--accent-ink); }
+  .ctl { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:0 0 14px; }
+
+  details.qa {
+    border:1px solid var(--line); border-radius:10px; margin:14px 0 0;
+    font-size:15.5px; background:var(--surface-2);
+  }
+  details.qa summary {
+    padding:13px 16px; font-size:14px; cursor:pointer; font-weight:600;
+    font-family: ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;
+  }
+  details.qa[open] summary { border-bottom:1px solid var(--line); }
+  details.qa .a { padding:12px 16px 14px; font-size:15px; }
+
+  .out { font-family:ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;
+         font-size:13.5px; line-height:1.55; background:var(--surface-2); border:1px solid var(--line);
+         border-radius:10px; padding:14px 16px; white-space:pre-wrap; overflow-x:auto; margin:10px 0 0; }
+  .out.good { border-color:var(--ok); background:var(--ok-soft); }
+  .out.bad { border-color:var(--danger); background:var(--danger-soft); }
+  .outlabel { font-family:ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;
+              font-size:11.5px; letter-spacing:.12em; text-transform:uppercase; font-weight:700;
+              color:var(--ink-3); margin:16px 0 0; }
+  .outlabel .real { color:var(--ok); }
+  .duo { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  @media (max-width:640px) { .duo { grid-template-columns:1fr; } }
+
+  .contrast { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  @media (max-width:600px) { .contrast { grid-template-columns:1fr; } }
+  .cpanel { border:1.5px solid var(--line); border-radius:12px; padding:16px 18px; }
+  .cpanel.demo { border-color:var(--danger); background:var(--danger-soft); }
+  .cpanel.product { border-color:var(--ok); background:var(--ok-soft); }
+  .cpanel h3 { margin:0 0 8px; font-family:ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;
+               font-size:13px; letter-spacing:.1em; text-transform:uppercase; }
+  .cpanel ul { margin:0; padding-left:18px; font-size:14.5px; }
+  .cpanel li { margin:4px 0; }
+
+  /* retriever */
+  .qrow { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 6px; }
+  .qinput { display:flex; gap:8px; flex-wrap:wrap; margin:12px 0 0; }
+  .qinput input { flex:1; min-width:220px; font-family:ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;
+                  font-size:14px; padding:10px 13px; border-radius:9px; border:1.5px solid var(--line);
+                  background:var(--surface); color:var(--ink); }
+  .docrow { display:grid; grid-template-columns:auto 1fr auto; gap:10px; align-items:center;
+            border:1.5px solid var(--line); border-radius:10px; padding:10px 13px; margin:8px 0;
+            font-size:14px; }
+  .docrow.winner { border-color:var(--accent); background:var(--accent-soft); }
+  .docrow.winner.wrongdoc { border-color:var(--danger); background:var(--danger-soft); }
+  .docrow .dscore { font-family:ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;
+                    font-weight:700; font-variant-numeric:tabular-nums; }
+  .docrow .dnum { font-family:ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;
+                  color:var(--ink-3); font-size:12px; }
+  .docrow mark { background:var(--accent-soft); color:var(--accent); border-radius:3px; padding:0 2px;
+                 font-weight:700; }
+  .retnote { margin:10px 0 0; font-size:14.5px; }
+
+  /* combo pipeline */
+  .reviews { display:flex; flex-direction:column; gap:8px; }
+  .rbtn { text-align:left; font-family:inherit; font-size:14.5px; font-weight:500; padding:11px 14px;
+          border-radius:10px; border:1.5px solid var(--line); background:var(--surface-2);
+          color:var(--ink); cursor:pointer; }
+  .rbtn.active { border-color:var(--accent); background:var(--accent-soft); }
+  .flow { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin:16px 0 0;
+          font-family:ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace; font-size:13.5px; }
+  .flow .arr { color:var(--accent); font-weight:700; }
+  .badge { border-radius:999px; padding:6px 13px; font-weight:700; border:1.5px solid var(--line); }
+  .badge.neg { color:var(--danger); border-color:var(--danger); background:var(--danger-soft); }
+  .badge.pos { color:var(--ok); border-color:var(--ok); background:var(--ok-soft); }
+
+  .four { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  @media (max-width:600px) { .four { grid-template-columns:1fr; } }
+  .fbox { border:1px solid var(--line); border-radius:10px; padding:13px 15px; background:var(--surface-2); }
+  .fbox h3 { margin:0 0 6px; font-family:ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;
+             font-size:12.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--accent); }
+  .fbox p { margin:0; font-size:14px; }
+
+  .sendoff { text-align:center; padding:8px 0 4px; }
+  .sendoff .big { font-family:ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;
+                  font-size:clamp(22px,4vw,30px); font-weight:700; letter-spacing:-.01em; margin:14px 0 4px; }
+  .provenance { font-size:12.5px; color:var(--ink-3); border-top:1px solid var(--line);
+                margin-top:44px; padding-top:16px; }
+</style>
+<main>
+<p class="eyebrow"><b>WEEK 11 · DAY 2</b> · COMPANION PAGE 4 OF 4 · THE COURSE FINALE</p>
+<h1>From Demo to Product</h1>
+<p class="lede">Three cards, each doing something the notebook can’t: a side-by-side of two models you won’t load at once, a retriever you can probe live, and a pipeline you can route by hand. Every model output is real and captured — greedy decoding, so the notebook reproduces them.</p>
+
+<div class="card" id="card03">
+<h2><span class="num">03</span> · Structured Output — and Why You Validate Anyway</h2>
+<div class="duo">
+  <div><p class="outlabel">TODAY — SMOLLM2 (1.7B) <span class="real">· real output</span></p><div class="out good">{
+  &quot;product&quot;: &quot;Acme Blender X2&quot;,
+  &quot;price&quot;: 79
+}</div>
+  <p class="rhyme">Clean. Unfenced. <span class="mono">"price": 79</span> — a real number. The small model aced it.</p></div>
+  <div><p class="outlabel">YESTERDAY — PHI-3 (3.8B) <span class="real">· real output</span></p><div class="out bad">```json
+
+{
+
+  &quot;product&quot;: &quot;Nikon Z6 II camera&quot;,
+
+  &quot;brand&quot;: &quot;Nikon&quot;,
+
+  &quot;price&quot;: &quot;$1900&quot;,
+
+  &quot;vendor&quot;: &quot;B&amp;H Photo&quot;,
+
+  &quot;serial_number&quot;: &quot;ZB123456&quot;
+
+}
+
+```</div>
+  <p class="rhyme">Fenced in Markdown, price as the string <span class="mono">"$1900"</span>. The bigger model slipped.</p></div>
+</div>
+<p class="rhyme"><b>Which model slips, on which prompt, on which day, is not predictable.</b> So: strip fences → find the <span class="mono">{...}</span> → <span class="mono">json.loads</span> → validate types → retry on failure. Prompt to raise the odds; engineer the parse to survive the slips.</p>
+</div>
+
+<div class="card" id="card05">
+<h2><span class="num">05</span> · The Toy Retriever — Live</h2>
+<p class="halfnote">This is the notebook's actual retriever, running in this page: score = words shared with the question. Ask it something.</p>
+<div class="qrow">
+  <button class="vbtn" data-q="What are the store hours?">store hours?</button>
+  <button class="vbtn" data-q="How long is the warranty on the Acme Blender X2?">warranty?</button>
+  <button class="vbtn" data-q="What is the return policy?">return policy? ⚠</button>
+</div>
+<div class="qinput"><input id="ragQ" type="text" placeholder="…or type your own question" aria-label="retriever question"><button class="btn-primary" id="ragGo">Retrieve</button></div>
+<div id="ragDocs"></div>
+<div id="ragNote" class="retnote"></div>
+<div id="ragOuts"></div>
+</div>
+
+<div class="card" id="card06">
+<h2><span class="num">06</span> · The Combo Pattern — Classic Routes, Generative Writes</h2>
+<p class="halfnote">Click a review. The classic classifier decides; the generative model writes. Real scores, real replies.</p>
+<div class="reviews"><button class="rbtn active" data-r="0">“This blender is amazing, it completely changed my morning routine!”</button><button class="rbtn" data-r="1">“The item arrived cracked and customer support never replied.”</button><button class="rbtn" data-r="2">“Fast shipping and it works exactly as described.”</button></div>
+<div class="flow"><span class="chip">review</span><span class="arr">→</span><span class="chip star">DistilBERT classifier</span><span class="arr">→</span><span class="badge" id="comboBadge"></span><span class="arr">→</span><span class="chip star">SmolLM2 writes</span></div>
+<p class="outlabel" id="comboLabel"></p>
+<div class="out good" id="comboReply"></div>
+<p class="rhyme"><b>The keeper of the finale:</b> real-world ML is composition. The tiny reliable model decides; the flexible generative model creates; each does the one thing it's best at. RAG was this shape too — a retriever bolted onto a generator.</p>
+</div>
+
+<p class="smallnote">Card numbering is sparse by design: cards 01, 02, 04, 07 and 08 were removed under the visual-value rule — the notebook and the whiteboard carry those beats, and the send-off is a spoken moment, not a webpage.</p>
+<p class="provenance">Provenance: all outputs captured 2026-07-31 on <span class="mono">HuggingFaceTB/SmolLM2-1.7B-Instruct</span> (and <span class="mono">microsoft/Phi-3-mini-4k-instruct</span> where labeled), transformers 5.3, greedy decoding — the Day 2 notebook reproduces them. Classifier: <span class="mono">distilbert-base-uncased-finetuned-sst-2-english</span>. The retriever on this page is the notebook's own word-overlap algorithm, reimplemented in JavaScript. Nothing on this page is invented.</p>
+</main>
+
+<script>
+const DATA = {"json_raw": "{\n  \"product\": \"Acme Blender X2\",\n  \"price\": 79\n}", "phi3_json": "```json\n\n{\n\n  \"product\": \"Nikon Z6 II camera\",\n\n  \"brand\": \"Nikon\",\n\n  \"price\": \"$1900\",\n\n  \"vendor\": \"B&H Photo\",\n\n  \"serial_number\": \"ZB123456\"\n\n}\n\n```", "combo": [{"review": "This blender is amazing, it completely changed my morning routine!", "label": "POSITIVE", "score": 0.9998, "reply": "Thank you for your wonderful review! We're glad to hear that our blender has made a significant impact on your morning routine. If you have any more questions or need further assistance, feel free to reach out."}, {"review": "The item arrived cracked and customer support never replied.", "label": "NEGATIVE", "score": 0.9997, "reply": "Dear valued customer, I sincerely apologize for the inconvenience caused by the cracked item and the lack of timely response from our customer support team. We will ensure to improve our delivery and communication processes to prevent such issues in the future. Thank you for bringing this to our attention."}, {"review": "Fast shipping and it works exactly as described.", "label": "POSITIVE", "score": 0.9994, "reply": "Thank you for your positive review! We're glad to hear that you were satisfied with your purchase and that it worked as described. If you have any more questions or need further assistance, feel free to reach out."}], "rag": [{"q": "What are the store hours?", "best_doc": 1, "scores": [1, 3, 2, 1], "doc": "Store hours are 9am to 6pm Monday through Friday, closed weekends.", "grounded": "The store hours are 9am to 6pm Monday through Friday.", "ungrounded": "The store hours are typically from 10 am to 6 pm, Monday through Saturday, and 10 am to 5 pm on Sunday."}, {"q": "How long is the warranty on the Acme Blender X2?", "best_doc": 0, "scores": [5, 0, 1, 4], "doc": "The Acme Blender X2 has a 2-year warranty covering motor defects.", "grounded": "The Acme Blender X2 has a 2-year warranty covering motor defects.", "ungrounded": "The warranty on the Acme Blender X2 is typically 1 year."}, {"q": "What is the return policy?", "best_doc": 0, "scores": [1, 0, 1, 1], "doc": "The Acme Blender X2 has a 2-year warranty covering motor defects.", "grounded": "The return policy for the Acme Blender X2 is 2 years, covering motor defects.", "ungrounded": "The return policy allows for returns within 30 days of purchase for most items, with exceptions for personalized or custom items."}], "docs": ["The Acme Blender X2 has a 2-year warranty covering motor defects.", "Store hours are 9am to 6pm Monday through Friday, closed weekends.", "Returns are accepted within 30 days with the original receipt.", "The Acme Blender X2 ships with a tamper, a recipe book, and two jars."]};
+
+/* card 05 — live retriever (same algorithm as the notebook) */
+const DOCS = DATA.docs;
+const tokenize = s => new Set((s.toLowerCase().match(/[a-z0-9]+/g)) || []);
+function retrieve(q) {
+  const qw = tokenize(q);
+  const scores = DOCS.map(d => {
+    const dw = tokenize(d);
+    let n = 0; qw.forEach(w => { if (dw.has(w)) n++; });
+    return n;
+  });
+  let best = 0;
+  scores.forEach((s, i) => { if (s > scores[best]) best = i; });
+  return {scores, best};
+}
+const CANON = {};
+DATA.rag.forEach(r => { CANON[r.q] = r; });
+function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+function renderRag(q) {
+  const {scores, best} = retrieve(q);
+  const qw = tokenize(q);
+  const allTie = scores.every(s => s === scores[best]);
+  const isReturnTrap = q === 'What is the return policy?';
+  document.getElementById('ragDocs').innerHTML = DOCS.map((d, i) => {
+    const marked = d.split(/(\b)/).map(part =>
+      qw.has(part.toLowerCase()) ? '<mark>' + esc(part) + '</mark>' : esc(part)).join('');
+    const win = i === best;
+    const wrong = win && isReturnTrap;
+    return '<div class="docrow' + (win ? ' winner' : '') + (wrong ? ' wrongdoc' : '') + '">' +
+      '<span class="dnum">doc ' + i + '</span><span>' + marked + '</span>' +
+      '<span class="dscore">' + scores[i] + (win ? ' ← retrieved' : '') + '</span></div>';
+  }).join('');
+  let note = '';
+  if (isReturnTrap) {
+    note = '<b>The trap, live:</b> “return” ≠ “Returns”, so the returns doc scores no better than anything else — every doc ties at one shared word (“the”!), and the tie-break hands the model the <b>warranty</b> page. Watch what it does with it below.';
+  } else if (allTie && scores[best] <= 1) {
+    note = 'Every doc ties — keyword overlap has nothing to grab. This is why real systems retrieve with <b>embeddings</b> (Week 10\u2019s meaning-space), which match meaning, not spelling.';
+  } else {
+    note = 'Highlighted words are the overlap doing the work. Change one word of your question and watch the scores move — that fragility is the whole argument for embedding-based retrieval.';
+  }
+  document.getElementById('ragNote').innerHTML = note;
+  const canon = CANON[q];
+  document.getElementById('ragOuts').innerHTML = canon
+    ? '<p class="outlabel">UNGROUNDED — closed book <span class="real">· real output</span></p><div class="out bad">' + esc(canon.ungrounded) + '</div>' +
+      '<p class="outlabel">GROUNDED — the retrieved doc pasted into the prompt <span class="real">· real output</span></p><div class="out ' + (isReturnTrap ? 'bad' : 'good') + '">' + esc(canon.grounded) + '</div>' +
+      (isReturnTrap ? '<p class="rhyme"><b>Confidently wrong, faithfully grounded.</b> Garbage retrieval in, confident garbage out. Retrieve well — and still verify.</p>'
+                    : '<p class="rhyme">The open book flipped a bluff into a quote off the page. RAG doesn\u2019t make the model know more — it changes the question from “what do you remember?” to “given THIS text, answer.”</p>')
+    : '<p class="smallnote">Model answers are pre-captured for the three preset questions (this page has no model in it — by design). The retrieval above, though, is fully live.</p>';
+}
+document.querySelectorAll('#card05 .vbtn').forEach(b => b.addEventListener('click', () => {
+  document.getElementById('ragQ').value = b.dataset.q; renderRag(b.dataset.q);
+}));
+document.getElementById('ragGo').addEventListener('click', () => {
+  const q = document.getElementById('ragQ').value.trim(); if (q) renderRag(q);
+});
+document.getElementById('ragQ').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { const q = e.target.value.trim(); if (q) renderRag(q); }
+});
+renderRag('How long is the warranty on the Acme Blender X2?');
+
+/* card 06 — combo */
+function renderCombo(i) {
+  const c = DATA.combo[i];
+  const badge = document.getElementById('comboBadge');
+  badge.textContent = c.label + ' · ' + (c.score * 100).toFixed(1) + '%';
+  badge.className = 'badge ' + (c.label === 'NEGATIVE' ? 'neg' : 'pos');
+  document.getElementById('comboLabel').innerHTML =
+    (c.label === 'NEGATIVE' ? 'ROUTED TO: APOLOGY BRANCH' : 'ROUTED TO: THANK-YOU BRANCH') +
+    ' <span class="real">· real output</span>';
+  document.getElementById('comboReply').textContent = c.reply;
+  document.querySelectorAll('#card06 .rbtn').forEach((b, j) => b.classList.toggle('active', i === j));
+}
+document.querySelectorAll('#card06 .rbtn').forEach(b => b.addEventListener('click', () => renderCombo(+b.dataset.r)));
+renderCombo(0);
+</script>

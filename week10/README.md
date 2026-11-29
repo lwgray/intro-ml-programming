@@ -78,6 +78,10 @@ A 90-minute whiteboard-driven story plus a 20-minute guided notebook that turns 
 
 - [Appendix I: Hugging Face API Reference](appendices/Appendix_I_HuggingFace_API_Reference.md)
 
+**Rebuild with an LLM** — [student_materials/rebuild_with_llm/](student_materials/rebuild_with_llm/) ([README](student_materials/rebuild_with_llm/README.md)) — homework, not taught in class (60–75 min)
+
+At work you'll often ask an AI assistant to write ML code for you. In this homework you direct an assistant of your choice to rebuild this week's pipeline: a news-story router for Wirefold, a media-monitoring firm. You check every stage of its work yourself and record what you found. The method is in [Rebuild_With_An_LLM_Guide.md](../week1/student_materials/rebuild_with_llm/Rebuild_With_An_LLM_Guide.md), which you read in Week 1. Open [week10_rebuild_with_llm.ipynb](student_materials/rebuild_with_llm/week10_rebuild_with_llm.ipynb). Give your assistant **only** the files in `assistant_folder/`, copied into a new, empty folder.
+
 ## Where This Week Fits
 
 - **Builds on:** Week 9 — transfer learning for vision (load a pretrained backbone → freeze → train a new head, 95%+ on ~500 images); today is the exact same `from_pretrained` philosophy, for text

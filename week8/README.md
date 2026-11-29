@@ -95,6 +95,10 @@ A 90-minute whiteboard-driven story plus a 20-minute guided notebook. One contin
 
 - [Appendix G — CNN Architecture Reference](appendices/Appendix_G_CNN_Architecture_Reference.md)
 
+**Rebuild with an LLM** — [student_materials/rebuild_with_llm/](student_materials/rebuild_with_llm/) ([README](student_materials/rebuild_with_llm/README.md)) — homework, not taught in class (60–75 min)
+
+At work you'll often ask an AI assistant to write ML code for you. In this homework you direct an assistant of your choice to rebuild this week's pipeline: an MLP-versus-CNN comparison for Threadline Resale. You check every stage of its work yourself and record what you found. The method is in [Rebuild_With_An_LLM_Guide.md](../week1/student_materials/rebuild_with_llm/Rebuild_With_An_LLM_Guide.md), which you read in Week 1. Open [week8_rebuild_with_llm.ipynb](student_materials/rebuild_with_llm/week8_rebuild_with_llm.ipynb). Give your assistant **only** the files in `assistant_folder/`, copied into a new, empty folder.
+
 ## Where This Week Fits
 
 - **Builds on:** Week 7 — the MLP on Fashion-MNIST (~89%) and the full Keras workflow (`Sequential`, `Dropout`, `EarlyStopping`, curves, save/load), all of which carries over unchanged

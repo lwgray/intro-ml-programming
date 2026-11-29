@@ -19,7 +19,7 @@ model = AutoModelForCausalLM.from_pretrained(
     MODEL,
     dtype=torch.float16 if DEVICE in ('cuda', 'mps') else torch.float32,  # v5: 'dtype' (was 'torch_dtype')
     device_map='auto' if DEVICE == 'cuda' else None,
-    # No trust_remote_code on v5 — native Phi-3/Qwen support; old bundled code crashes (KeyError: 'type').
+    # No trust_remote_code on v5 — native Phi-3/SmolLM2 support; old bundled code crashes (KeyError: 'type').
 )
 if DEVICE != 'cuda':
     model = model.to(DEVICE)

@@ -179,7 +179,7 @@ Generating short video clips from text prompts. Examples: Sora (OpenAI), Veo (Go
 LLMs accessed via paid HTTP API. OpenAI (GPT-3.5, GPT-4), Anthropic (Claude), Google (Gemini). Best capabilities but cost-per-call, ToS restrictions, vendor lock-in.
 
 **Open source LLM**
-Model weights freely available, run yourself. Llama (Meta), Mistral, Phi (Microsoft), Qwen (Alibaba), Gemma (Google). Free to run but you manage compute, lower capability than frontier.
+Model weights freely available, run yourself. Llama (Meta), Mistral, Phi (Microsoft), SmolLM2 (Hugging Face), Gemma (Google). Free to run but you manage compute, lower capability than frontier.
 
 **API key**
 Authentication token for closed APIs. Must be kept secret. Don't commit to git.

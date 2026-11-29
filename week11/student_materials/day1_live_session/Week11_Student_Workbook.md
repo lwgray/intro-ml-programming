@@ -8,7 +8,7 @@ Use alongside `week11_live_session.ipynb`. This is the last live workbook of the
 ## Setup
 
 **Date:** ___________
-**Pre-downloaded model:** Phi-3-mini / Qwen2.5-0.5B (circle one)
+**Pre-downloaded via setup notebook:** SmolLM2-1.7B (everyone) · Phi-3-mini optional (circle if you got it)
 **Did the model load?** Yes / No
 
 ---
@@ -195,4 +195,4 @@ You came in knowing some Python and curious about ML. You're leaving knowing how
 
 **That's a lot.** Be proud of it. Then go build things.
 
-See you in Week 12 for the Copilot Workshop.
+See you on Day 2, our last session.

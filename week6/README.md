@@ -94,6 +94,10 @@ There are no Day 2 materials for Week 6. This week runs as a single live session
 - [Neural Network Loss + Activation Cheat Sheet (PDF)](<student_materials/Neural Network Loss + Activation Cheat Sheet.pdf>)
 - [Appendix F: Keras Sequential API Guide](appendices/Appendix_F_Keras_Sequential_API_Guide.md) — reference reading
 
+**Rebuild with an LLM** — [student_materials/rebuild_with_llm/](student_materials/rebuild_with_llm/) ([README](student_materials/rebuild_with_llm/README.md)) — homework, not taught in class (60–75 min)
+
+At work you'll often ask an AI assistant to write ML code for you. In this homework you direct an assistant of your choice to rebuild this week's pipeline: a digit reader for Kestrel Freight's delivery slips. You check every stage of its work yourself and record what you found. The method is in [Rebuild_With_An_LLM_Guide.md](../week1/student_materials/rebuild_with_llm/Rebuild_With_An_LLM_Guide.md), which you read in Week 1. Open [week6_rebuild_with_llm.ipynb](student_materials/rebuild_with_llm/week6_rebuild_with_llm.ipynb). Give your assistant **only** the files in `assistant_folder/`, copied into a new, empty folder.
+
 ## Where This Week Fits
 
 - **Builds on:** Week 5 — unsupervised learning (K-Means, PCA); Week 6 returns to supervised learning but trades sklearn for Keras and tabular data for images

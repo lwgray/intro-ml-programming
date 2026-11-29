@@ -4,7 +4,7 @@
 **Time required:** 30 minutes
 **Goal:** Arrive with attention intuition + Hugging Face account ready
 
-✅ **Start here:** Read the **[From Words to Vectors primer](Week10_Words_To_Vectors_Primer.md)** first (~15 min). It's the on-ramp that turns today's material from a deep end into a gentle wade-in — do it before anything else.
+✓ **Start here:** Read the **[From Words to Vectors primer](Week10_Words_To_Vectors_Primer.md)** first (~15 min). It's the on-ramp that turns today's material from a deep end into a gentle wade-in — do it before anything else.
 
 ---
 
@@ -17,6 +17,7 @@
 | **10** | **Transformers + attention** | **NEW: sequences, attention, Hugging Face** |
 
 Two big shifts this week:
+
 1. **New architecture** — attention-based instead of convolutional
 2. **New framework** — Hugging Face takes over from Keras for transformers
 
@@ -51,7 +52,10 @@ Read the introduction and `pipeline` section. Try at least one code example if y
 
 ### Part 4 (Optional reinforcement): Watch the 3Blue1Brown attention video
 
-**3Blue1Brown — Attention in Transformers, Visually Explained:**
+**3Blue1Brown — Transformers, Visually Explained:**
+
+https://www.youtube.com/watch?v=wjZofJX0v4M
+
 https://www.youtube.com/watch?v=eMlx5fFNoYc
 
 The best visual explanation of attention anywhere — and it lands *much* better once you've read the primer, because you'll already know what tokens and embeddings are. **This is a bonus second pass, not a prerequisite.** Don't stress if parts feel fuzzy: **we rebuild attention from scratch, together, on the whiteboard in class.**
@@ -73,6 +77,7 @@ Read the abstract and look at Figure 1 (the architecture diagram). **Don't try t
 
 ### Q2: What's Q/K/V?
 **Answer:** Three projections of the same input embedding, serving three roles:
+
 - **Query (Q):** "What am I looking for?"
 - **Key (K):** "What do I offer?"
 - **Value (V):** "Here's my actual content."
@@ -87,12 +92,14 @@ For each token, we compute these three vectors via three learned linear projecti
 
 ### Q5: What are the three families of transformers?
 **Answer:**
+
 - **Encoder-only (BERT family):** for understanding tasks (classification, NER, embedding)
 - **Decoder-only (GPT family):** for generation tasks (text completion, dialogue)
 - **Encoder-decoder (T5, BART):** for sequence-to-sequence tasks (translation, summarization)
 
 ### Q6: Why did transformers replace RNN/LSTM?
 **Answer:** Two reasons:
+
 1. **Long-range dependencies:** RNNs lose information across long sequences (vanishing gradient). Attention can directly link any two positions, regardless of distance.
 2. **Parallelization:** RNNs process tokens sequentially — slow to train. Transformers process all positions in parallel — much faster on modern hardware.
 

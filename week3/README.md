@@ -87,6 +87,10 @@ Start here: [Week3_Student_Materials_Guide.md](student_materials/Week3_Student_M
 **Reference reading**
 - [Appendix C — Tree Ensemble Guide](appendices/Appendix_C_Tree_Ensemble_Guide.md) — reference text on trees and ensembles
 
+**Rebuild with an LLM** — [student_materials/rebuild_with_llm/](student_materials/rebuild_with_llm/) ([README](student_materials/rebuild_with_llm/README.md)) — homework, not taught in class (60–75 min)
+
+At work you'll often ask an AI assistant to write ML code for you. In this homework you direct an assistant of your choice to rebuild this week's pipeline: a decision tree / random forest / XGBoost comparison for Kestrel Bank. You check every stage of its work yourself and record what you found. The method is in [Rebuild_With_An_LLM_Guide.md](../week1/student_materials/rebuild_with_llm/Rebuild_With_An_LLM_Guide.md), which you read in Week 1. Open [week3_rebuild_with_llm.ipynb](student_materials/rebuild_with_llm/week3_rebuild_with_llm.ipynb). Give your assistant **only** the files in `assistant_folder/`, copied into a new, empty folder.
+
 ## Where This Week Fits
 
 - **Builds on:** Week 2 — classification with logistic regression and metrics (confusion matrix, precision/recall, why accuracy lies); same sklearn fit/predict pattern, new algorithms

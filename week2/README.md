@@ -102,6 +102,10 @@ Both STUDENT and SOLUTION notebooks live here:
 - Bonus: [week2_bonus_threshold_tuning.ipynb](student_materials/post_class/week2_bonus_threshold_tuning.ipynb) ([solution](student_materials/post_class/week2_bonus_threshold_tuning_SOLUTION.ipynb))
 - [Self-Assessment checklist](student_materials/post_class/Week2_Self_Assessment.md)
 
+**Rebuild with an LLM** — [student_materials/rebuild_with_llm/](student_materials/rebuild_with_llm/) ([README](student_materials/rebuild_with_llm/README.md)) — homework, not taught in class (60–75 min)
+
+At work you'll often ask an AI assistant to write ML code for you. In this homework you direct an assistant of your choice to rebuild this week's pipeline: a second reader for biopsy results at Alder Ridge Breast Clinic. You check every stage of its work yourself and record what you found. The method is in [Rebuild_With_An_LLM_Guide.md](../week1/student_materials/rebuild_with_llm/Rebuild_With_An_LLM_Guide.md), which you read in Week 1. Open [week2_rebuild_with_llm.ipynb](student_materials/rebuild_with_llm/week2_rebuild_with_llm.ipynb). Give your assistant **only** the files in `assistant_folder/`, copied into a new, empty folder.
+
 ## Where This Week Fits
 
 - **Builds on:** Week 1 — the same load → split → fit → predict → evaluate pipeline, now predicting categories instead of continuous values

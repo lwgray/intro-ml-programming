@@ -1,0 +1,1 @@
+Training. New employees must finish the two-hour course Working with AI Assistants within 30 days of their start date. The course covers hallucinations, grounding, and how to check an assistant's work.

@@ -1,0 +1,1 @@
+GPU requests. To get a GPU, open a ticket in the Compute Portal under GPU Reservation. Each employee may hold at most 2 GPUs at a time, for up to 14 days per reservation. A reservation can be renewed once if no one is waiting.

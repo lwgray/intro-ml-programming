@@ -1,0 +1,1 @@
+Customer data and chatbots. Never paste customer names, account numbers, or contracts into a public chatbot. Internal assistants on the approved list may process customer data. Report any accidental paste to Security within 24 hours.

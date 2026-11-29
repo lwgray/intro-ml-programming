@@ -1,0 +1,803 @@
+<title>Inside the Transformer — Day 2 Companion</title>
+<style>
+  :root {
+    --ground: #F5F7F6; --surface: #FFFFFF; --surface-2: #EDF1F0;
+    --ink: #182220; --ink-2: #5A6663; --ink-3: #8B9693;
+    --line: rgba(24,34,32,.14);
+    --accent: #1F7A86; --accent-ink: #FFF; --accent-soft: rgba(31,122,134,.10);
+    --danger: #BC2E1A; --danger-soft: rgba(188,46,26,.09);
+    --ok: #2C7A4B; --ok-soft: rgba(44,122,75,.10);
+    --cell-empty: #ECEFEE;
+    --shadow: 0 1px 2px rgba(24,34,32,.05), 0 4px 14px rgba(24,34,32,.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground:#0F1614; --surface:#17201D; --surface-2:#1D2724;
+      --ink:#E8EDEB; --ink-2:#9AA6A2; --ink-3:#6C7773;
+      --line:rgba(232,237,235,.14);
+      --accent:#5FC6D1; --accent-ink:#0F1614; --accent-soft:rgba(95,198,209,.12);
+      --danger:#F2765C; --danger-soft:rgba(242,118,92,.13);
+      --ok:#6BC98D; --ok-soft:rgba(107,201,141,.13);
+      --cell-empty:#222D29;
+      --shadow:0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+    }
+  }
+  :root[data-theme="light"] {
+    --ground:#F5F7F6; --surface:#FFFFFF; --surface-2:#EDF1F0;
+    --ink:#182220; --ink-2:#5A6663; --ink-3:#8B9693; --line:rgba(24,34,32,.14);
+    --accent:#1F7A86; --accent-ink:#FFF; --accent-soft:rgba(31,122,134,.10);
+    --danger:#BC2E1A; --danger-soft:rgba(188,46,26,.09);
+    --ok:#2C7A4B; --ok-soft:rgba(44,122,75,.10);
+    --cell-empty:#ECEFEE; --shadow:0 1px 2px rgba(24,34,32,.05), 0 4px 14px rgba(24,34,32,.06);
+  }
+  :root[data-theme="dark"] {
+    --ground:#0F1614; --surface:#17201D; --surface-2:#1D2724;
+    --ink:#E8EDEB; --ink-2:#9AA6A2; --ink-3:#6C7773; --line:rgba(232,237,235,.14);
+    --accent:#5FC6D1; --accent-ink:#0F1614; --accent-soft:rgba(95,198,209,.12);
+    --danger:#F2765C; --danger-soft:rgba(242,118,92,.13);
+    --ok:#6BC98D; --ok-soft:rgba(107,201,141,.13);
+    --cell-empty:#222D29; --shadow:0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin:0; background:var(--ground);
+    background-image: radial-gradient(color-mix(in srgb, var(--ink) 5%, transparent) 1px, transparent 1px);
+    background-size: 26px 26px;
+    color:var(--ink);
+    font-family: Seravek, "Gill Sans Nova", Ubuntu, Calibri, "Segoe UI", "DejaVu Sans", source-sans-pro, sans-serif;
+    font-size:16.5px; line-height:1.6;
+  }
+  .mono { font-family: ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace; }
+  main { max-width:920px; margin:0 auto; padding:48px 20px 80px; }
+  p { max-width:66ch; }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:2px; border-radius:4px; }
+
+  .eyebrow {
+    font-family: ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;
+    font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-2); margin:0 0 10px;
+  }
+  .eyebrow b { color:var(--accent); font-weight:700; }
+  h1 {
+    font-family: ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;
+    font-size:clamp(26px,4.6vw,38px); font-weight:700; letter-spacing:-.02em; line-height:1.15;
+    margin:0 0 14px; text-wrap:balance;
+  }
+  .lede { color:var(--ink-2); font-size:17.5px; margin:0 0 8px; }
+
+  .card {
+    background:var(--surface); border:1px solid var(--line); border-radius:14px;
+    box-shadow:var(--shadow); padding:clamp(18px,4vw,32px); margin:28px 0;
+  }
+  .card h2 {
+    font-family: ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;
+    font-size:12.5px; letter-spacing:.13em; text-transform:uppercase; font-weight:700;
+    color:var(--ink-2); margin:0 0 16px;
+  }
+  .card h2 .num { color:var(--accent); }
+  .halfnote { color:var(--ink-2); font-size:15px; margin:-6px 0 16px; }
+  .rowlabel {
+    font-family: ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;
+    font-size:12px; letter-spacing:.12em; text-transform:uppercase; font-weight:700;
+    color:var(--ink-2); margin:20px 0 8px;
+  }
+  .rowlabel .tag { color:var(--accent); }
+  .rhyme { font-size:13.5px; color:var(--ink-2); font-style:italic; margin:10px 0 0; max-width:66ch; }
+  .smallnote { font-size:12px; color:var(--ink-3); margin:8px 0 0; }
+
+  .chip {
+    font-family: ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;
+    font-size:15px; font-weight:600; background:var(--surface-2);
+    border:1.5px solid var(--line); border-radius:9px; padding:7px 13px; line-height:1.2;
+    display:inline-block;
+  }
+  .chip.special { border-style:dotted; color:var(--ink-2); }
+  .chip.star { border-color:var(--accent); color:var(--accent); background:var(--accent-soft); }
+
+  button {
+    font-family: ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;
+    font-size:14px; font-weight:700; border-radius:9px; padding:10px 18px;
+    cursor:pointer; border:1.5px solid transparent; transition:transform .08s ease;
+  }
+  button:active { transform:translateY(1px); }
+  .btn-primary { background:var(--accent); color:var(--accent-ink); }
+  .btn-ghost { background:transparent; color:var(--accent); border-color:var(--accent); }
+  .actions { display:flex; flex-wrap:wrap; gap:10px; margin:14px 0 0; }
+  .vbtn {
+    font-family: ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;
+    font-size:12.5px; font-weight:700; padding:7px 14px; border-radius:8px;
+    border:1.5px solid var(--accent); background:transparent; color:var(--accent); cursor:pointer;
+  }
+  .vbtn.active { background:var(--accent); color:var(--accent-ink); }
+  .ctl { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:0 0 14px; }
+
+  details.qa {
+    border:1px solid var(--line); border-radius:10px; margin:14px 0 0;
+    font-size:15.5px; background:var(--surface-2);
+  }
+  details.qa summary {
+    padding:13px 16px; font-size:14px; cursor:pointer; font-weight:600;
+    display:flex; flex-wrap:wrap; align-items:baseline; gap:10px;
+    font-family: ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;
+  }
+  details.qa summary .hint {
+    margin-left:auto; font-weight:400; font-size:11px; letter-spacing:.08em;
+    text-transform:uppercase; color:var(--ink-3);
+  }
+  details.qa[open] summary { border-bottom:1px solid var(--line); }
+  .qa-body { padding:6px 16px 16px; }
+  .qa-body p { margin:10px 0 0; }
+
+  .note {
+    border-left:3px solid var(--accent); background:var(--accent-soft);
+    border-radius:0 10px 10px 0; padding:14px 18px; margin:20px 0 0;
+  }
+  .note p { margin:0 0 10px; font-size:15.5px; }
+  .note p:last-child { margin-bottom:0; }
+  .note.warn { border-left-color:var(--danger); background:var(--danger-soft); }
+
+  /* heat grids */
+  .hmwrap { overflow-x:auto; padding-bottom:4px; }
+  .hm { display:grid; gap:2px; }
+  .hmlab {
+    font-family: ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;
+    font-size:10.5px; color:var(--ink-2);
+    display:flex; align-items:center; justify-content:center; min-height:26px; text-align:center;
+  }
+  .hmlab.rowl { justify-content:flex-end; padding-right:6px; }
+  .hmlab.hot { color:var(--accent); font-weight:700; }
+  .hmcell {
+    aspect-ratio:1; min-width:30px; border-radius:2px; cursor:crosshair;
+    display:flex; align-items:center; justify-content:center;
+    font-family: ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;
+    font-variant-numeric:tabular-nums; font-size:10px; font-weight:600;
+  }
+  .hmcell.rowmax { outline:2.5px solid var(--ink); outline-offset:-2.5px; }
+  .hmcell.dim { opacity:.30; }
+  .hmcell:hover, .hmcell:focus-visible { outline:2px dashed var(--ink); outline-offset:-1px; }
+  .readout {
+    font-family: ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;
+    font-variant-numeric:tabular-nums; font-size:13px;
+    background:var(--surface-2); border-radius:8px; padding:9px 14px; margin:12px 0 0; min-height:1.4em;
+  }
+  .scalenote {
+    font-family: ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;
+    font-size:11.5px; color:var(--ink-3);
+  }
+
+  /* head picker */
+  .heads { display:flex; gap:6px; flex-wrap:wrap; margin:0 0 14px; }
+  .hbtn {
+    font-family: ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;
+    font-size:12px; font-weight:700; padding:6px 11px; border-radius:7px;
+    border:1.5px solid var(--line); background:transparent; color:var(--ink-2); cursor:pointer;
+  }
+  .hbtn.active { border-color:var(--accent); color:var(--accent); background:var(--accent-soft); }
+  .hbtn.found { border-color:var(--ok); color:var(--ok); }
+
+  /* families */
+  .fam { display:flex; flex-direction:column; gap:14px; margin:6px 0 0; }
+  .famrow { border:1.5px solid var(--line); border-radius:11px; padding:13px 16px; background:var(--surface-2); }
+  .famrow h3 {
+    margin:0 0 6px; font-size:14px;
+    font-family: ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;
+  }
+  .famrow.enc { border-left:4px solid var(--ok); }
+  .famrow.dec { border-left:4px solid var(--danger); }
+  .famrow.ed  { border-left:4px solid var(--accent); }
+  .famrow p { margin:4px 0 0; font-size:14px; color:var(--ink-2); }
+  .famchips { display:flex; gap:7px; flex-wrap:wrap; margin:8px 0 0; align-items:center; }
+  .famchips .chip { font-size:13px; padding:5px 10px; }
+  .arrows { font-size:13px; color:var(--ink-3); }
+
+  /* causal mask */
+  .maskgrid { display:grid; gap:3px; margin:6px 0 0; }
+  .mcell {
+    min-width:34px; aspect-ratio:1; border-radius:5px;
+    display:flex; align-items:center; justify-content:center; font-size:14px; font-weight:700;
+  }
+  .mcell.see { background:var(--ok-soft); color:var(--ok); border:1.5px solid var(--ok); }
+  .mcell.hide { background:var(--danger-soft); color:var(--danger); border:1.5px solid var(--danger); }
+  .mrowbtn {
+    font-family: ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;
+    font-size:11.5px; background:transparent; border:none; color:var(--ink-2);
+    cursor:pointer; text-align:right; padding-right:8px; font-weight:600;
+  }
+  .mrowbtn.active { color:var(--accent); }
+  .mrowbtn.faded { opacity:.4; }
+
+  /* generation */
+  .genline {
+    font-family: ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;
+    font-size:15px; background:var(--surface-2); border-radius:8px; padding:12px 15px; margin:10px 0 0;
+    line-height:1.7;
+  }
+  .genline .new { color:var(--accent); font-weight:700; }
+  .genline .pct { color:var(--ink-3); font-size:12px; }
+  .bars { display:flex; flex-direction:column; gap:5px; margin:10px 0 0; }
+  .bar { display:flex; align-items:center; gap:9px; font-size:13.5px; }
+  .bar .tk {
+    font-family: ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;
+    width:75px; text-align:right; font-weight:600;
+  }
+  .bar .track { flex:1; height:15px; background:color-mix(in srgb,var(--ink) 8%,transparent); border-radius:4px; overflow:hidden; }
+  .bar .fill { height:100%; background:var(--accent); border-radius:4px; }
+  .bar .pv {
+    font-family: ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;
+    font-variant-numeric:tabular-nums; font-size:12.5px; color:var(--ink-2); width:52px;
+  }
+
+  .stepper { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin:18px 0 0; }
+  .stepcap { flex:1; min-width:200px; font-size:13px; color:var(--ink-2); text-align:center; }
+  .s-item { display:none; }
+  .s-item.shown { display:block; animation:rise .35s ease; }
+  @keyframes rise { from{opacity:0;transform:translateY(8px);} to{opacity:1;transform:none;} }
+
+  .scaleviz { display:flex; flex-direction:column; gap:10px; margin:8px 0 0; }
+  .scalerow { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .scalerow .who {
+    font-family: ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;
+    font-size:13px; font-weight:700; width:112px;
+  }
+  .scalebar { height:20px; border-radius:5px; background:var(--accent); min-width:3px; }
+  .scalerow .amt {
+    font-family: ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;
+    font-size:12.5px; color:var(--ink-2);
+  }
+
+  .roadmap { margin-top:44px; }
+  .roadmap h2 {
+    font-family: ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;
+    font-size:13px; letter-spacing:.13em; text-transform:uppercase; color:var(--ink-2); margin:0 0 14px;
+  }
+  .roadmap ol { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; }
+  .roadmap li {
+    display:flex; gap:14px; align-items:baseline; padding:9px 14px; border-radius:9px;
+    font-size:15px; background:var(--surface); border:1px solid var(--line);
+  }
+  .roadmap li .n {
+    font-family: ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,Consolas,monospace;
+    font-size:12.5px; font-weight:700; min-width:1.6em; color:var(--accent);
+  }
+  @media (prefers-reduced-motion: reduce) { .s-item.shown { animation:none; } }
+</style>
+
+<main>
+  <header>
+    <p class="eyebrow">Week 10 · Day 2 companion · <b>Inside the Transformer</b></p>
+    <h1>Yesterday the recipe. Today the kitchen.</h1>
+    <p class="lede">Day 1 gave you attention on paper — query, key, value, the search engine inside the
+    network. You took two things on faith: that similar words really sit near each other, and that
+    <span class="mono">it</span> can reach back to <span class="mono">the mat</span>.</p>
+    <p class="lede"><strong>Today you watch both happen</strong> — with real weights, from real models,
+    every number on this page computed from <span class="mono">distilbert-base-uncased</span>,
+    <span class="mono">gpt2</span>, and <span class="mono">t5-small</span>.</p>
+  </header>
+
+  <!-- ============ PART 0 ============ -->
+  <section class="card" id="part-0">
+    <h2><span class="num">00</span> · The hook — what you already have</h2>
+    <p>Before anything new: rebuild yesterday's machine from memory. For a single word, attention makes
+    <strong>three</strong> things. What are they, and what does each do?</p>
+    <details class="qa">
+      <summary>Say it out loud first, then open <span class="hint">predict, then open</span></summary>
+      <div class="qa-body">
+        <p><strong>Query</strong> — what I'm looking for. <strong>Key</strong> — what I offer, so others can
+        find me. <strong>Value</strong> — what I actually hand over. Match my query against everyone's keys,
+        then pull in a blend of their values, weighted by how well they matched.</p>
+        <p>That's the search engine inside the network, and every single thing on this page is built out of
+        it — no new mechanism gets introduced today, only new <em>wirings</em>.</p>
+      </div>
+    </details>
+    <div class="note">
+      <p><strong>Two kinds of thing today, stated honestly.</strong> The demos — the meaning-space, the
+      attention heatmap, watching a model write one word at a time — you'll run yourself in the notebook.
+      The internals — why it's a softmax, the exact masking arithmetic — you'll <em>recognize and
+      understand</em>, but nobody derives them here and nobody hand-builds multi-head attention in a first
+      course.</p>
+    </div>
+  </section>
+
+  <!-- ============ PART 1 ============ -->
+  <section class="card" id="part-1">
+    <h2><span class="num">01</span> · The meaning-space — and the crack in it</h2>
+    <p class="halfnote">Six words, every pair measured. Which two are closest? Which one is the loner?
+    <strong>Commit to a guess before you touch the buttons.</strong></p>
+
+    <div class="ctl">
+      <span class="scalenote" id="p1Scale"></span>
+    </div>
+
+    <div class="hmwrap"><div class="hm" id="p1Grid"></div></div>
+    <p class="readout" id="p1Read">hover a cell — how close are these two words?</p>
+    <p class="rhyme" id="p1Cap"></p>
+
+    <p class="rowlabel">The crack — <span class="tag">one word, two meanings</span></p>
+    <p>The word <span class="mono">bank</span> gets <strong>one</strong> row in that lookup table — one
+    fixed vector. But river bank and money bank are different things. A single frozen point can't be
+    right for both. So how does the model ever tell them apart?</p>
+    <div class="actions">
+      <button class="btn-primary" id="p1cBtn" type="button">Show me what the model does ▸</button>
+    </div>
+    <div class="s-item" data-stage="1" id="p1cOut"></div>
+  </section>
+
+  <!-- ============ PART 2 ============ -->
+  <section class="card" id="part-2">
+    <h2><span class="num">02</span> · SEE attention — one head, real weights</h2>
+    <p class="halfnote">Read this: <em>"The cat sat on the mat because <strong>it</strong> was soft."</em>
+    When you hit <span class="mono">it</span>, your brain instantly knew the <strong>mat</strong> is what's
+    soft. That silent reach-back is exactly what attention computes. Here it is, computed.</p>
+
+    <div class="ctl">
+      <button class="vbtn active" id="p2All" type="button">all tokens</button>
+      <button class="vbtn" id="p2Words" type="button">words only — renormalized</button>
+      <button class="vbtn" id="p2Spot" type="button">spotlight the “it” row</button>
+      <span class="scalenote" id="p2Scale"></span>
+    </div>
+
+    <div class="hmwrap"><div class="hm" id="p2Grid"></div></div>
+    <p class="readout" id="p2Read">hover a cell — the row asks, the column answers</p>
+
+    <div class="note">
+      <p><strong>Row <span class="mono">it</span>, brightest cell: <span class="mono">mat</span>.</strong>
+      Nobody told this model what a pronoun is. It learned, from reading text, to make
+      <span class="mono">it</span> look at <span class="mono">mat</span>. That bright square is a real
+      number that fell out of the query-key match you did by hand yesterday. This isn't a metaphor
+      anymore — it's a grid you can read.</p>
+      <p><strong>Also find the diagonal:</strong> most words attend strongly to themselves. Makes sense —
+      a word's own meaning is usually its most relevant input.</p>
+    </div>
+
+    <details class="qa">
+      <summary>What are <span class="mono">[CLS]</span> and <span class="mono">[SEP]</span> doing on the axes?
+        <span class="hint">and why they glow</span></summary>
+      <div class="qa-body">
+        <p>Straight from your primer: <span class="mono">[CLS]</span> is the model's summary scratchpad at
+        the front, <span class="mono">[SEP]</span> is the end marker. And you'll see one of them
+        <strong>blazing on almost every heatmap</strong> — switch to "all tokens" and watch.</p>
+        <p>Here's why, and it's the budget rule from Day 1: every row must spend exactly 1.00 — a word
+        can't decline to attend. So when it has nothing specific to look for, it parks the leftover
+        somewhere harmless, and the housekeeping tokens are that parking lot. It's called an
+        <strong>attention sink</strong>.</p>
+        <p><strong>Which one is the sink moves with depth.</strong> On this sentence, the real words send
+        about <span class="mono">0.26</span> of their attention to <span class="mono">[CLS]</span> in
+        layers 1–2 — but from layer 3 on they switch to <span class="mono">[SEP]</span>
+        (<span class="mono">0.47 → 0.57</span>). On the head shown above it's
+        <span class="mono">[SEP]</span> at <span class="mono">0.415</span> against
+        <span class="mono">[CLS]</span> at <span class="mono">0.025</span>. Same idling behaviour,
+        different favourite spot — a small sign the six layers really are doing different jobs.</p>
+        <p>That's why the <strong>words only</strong> button exists: set the bookkeeping aside, renormalize
+        each row over the real words, and the word-to-word structure stops being drowned out. Nothing is
+        hidden — the sink is just boring, and the meaning lives among the words.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============ PART 3 ============ -->
+  <section class="card" id="part-3">
+    <h2><span class="num">03</span> · Multi-head — go find the pronoun specialist</h2>
+    <p class="halfnote">One attention pattern has to commit to <em>one</em> way of deciding what's relevant.
+    But <span class="mono">it</span> needs several at once: what noun it stands for, which verb it belongs
+    to, what sits next to it. So the transformer doesn't run one attention — it runs a
+    <strong>committee</strong>. Below are all <strong>12 heads of layer 5</strong>, same sentence, same
+    model.</p>
+
+    <p class="rowlabel">Your job — <span class="tag">click through and find the head that tracks the pronoun</span></p>
+    <p class="halfnote">Watch the <span class="mono">it</span> row. Most heads don't care about coreference
+    at all. Exactly one of these twelve is clearly hunting for what <span class="mono">it</span> refers to.</p>
+
+    <div class="heads" id="p3Heads"></div>
+    <div class="hmwrap"><div class="hm" id="p3Grid"></div></div>
+    <p class="readout" id="p3Read">the “it” row for this head, words only</p>
+    <p class="rhyme" id="p3Cap"></p>
+
+    <div class="actions">
+      <button class="btn-ghost" id="p3Reveal" type="button">Give up? Reveal the coreference head</button>
+    </div>
+
+    <div class="note">
+      <p><strong>This is multi-head attention.</strong> Each head gets its own query/key/value weights, so
+      each learns to hunt a different relationship — then all their notes get stitched back together.
+      DistilBERT runs <strong>12 heads in each of 6 layers = 72 attention patterns</strong>, all in parallel.
+      Nobody assigned them jobs; they divided the labor during training.</p>
+      <p><strong>And the honest part:</strong> you just experienced it. Most heads are <em>not</em> cleanly
+      interpretable — you clicked through a lot of patterns that look like noise or generic bookkeeping to
+      find one clean specialist. That's the true state of the art: the mechanism is fully known, the learned
+      behavior only partly understood.</p>
+    </div>
+  </section>
+
+  <!-- ============ PART 4 ============ -->
+  <section class="card" id="part-4">
+    <h2><span class="num">04</span> · Three families — it's all about what you're allowed to see</h2>
+    <p class="halfnote">Every transformer is built from the exact blocks you've been studying. What makes
+    them <em>different kinds</em> comes down to a single rule: <strong>which words is each word allowed to
+    look at?</strong> Answer that and you know which family you're holding.</p>
+
+    <div class="fam">
+      <div class="famrow enc">
+        <h3>ENCODER — “read”  ·  BERT, DistilBERT (yesterday)</h3>
+        <div class="famchips">
+          <span class="chip">The</span><span class="chip">cat</span><span class="chip">sat</span>
+          <span class="chip">on</span><span class="chip">the</span><span class="chip">mat</span>
+          <span class="arrows">← every word sees every word, both directions →</span>
+        </div>
+        <p>Great for <strong>understanding</strong>: classification, search, sentiment. When you're
+        classifying a headline you already have the whole thing — looking both ways is a superpower.</p>
+      </div>
+      <div class="famrow dec">
+        <h3>DECODER — “write”  ·  GPT (next week's star)</h3>
+        <div class="famchips">
+          <span class="chip">The</span><span class="arrows">→</span><span class="chip">cat</span>
+          <span class="arrows">→</span><span class="chip">sat</span><span class="arrows">→</span>
+          <span class="chip">on</span><span class="arrows">→</span>
+          <span class="chip special">___</span>
+        </div>
+        <p>Each word sees only what's to its <strong>left</strong>. Great for <strong>generating</strong> —
+        and it isn't a restriction so much as reality: when you're writing, the future genuinely doesn't
+        exist yet.</p>
+      </div>
+      <div class="famrow ed">
+        <h3>ENCODER-DECODER — “read, then write”  ·  T5, translation</h3>
+        <div class="famchips">
+          <span class="chip">read the source fully</span><span class="arrows">──▶</span>
+          <span class="chip">write the output left-to-right</span>
+        </div>
+        <p>For <strong>transforming</strong> one sequence into another: translate, summarize. Read
+        completely, then generate one word at a time.</p>
+      </div>
+    </div>
+
+    <details class="qa">
+      <summary>The trap that defines the decoder <span class="hint">think before opening</span></summary>
+      <div class="qa-body">
+        <p>We train the writer on real sentences it can see in full. So when we teach it to predict what
+        follows <span class="mono">"The cat sat on the"</span>, the answer — <span class="mono">mat</span> —
+        is <strong>right there in the training sentence</strong>. Let it look at the whole thing and it just
+        reads the answer off the page: perfect at training, useless at writing, because at real writing time
+        the next word doesn't exist.</p>
+        <p><strong>So how do you train on complete sentences while forbidding the model from seeing the very
+        word it's supposed to guess?</strong> That's Part 5.</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ============ PART 5 ============ -->
+  <section class="card" id="part-5">
+    <h2><span class="num">05</span> · The decoder — no peeking, then writing in a loop</h2>
+    <p class="halfnote">You already know this trick physically: covering the answer key with a card and
+    sliding it down one line at a time. Click any word to see what it's allowed to look at.</p>
+
+    <div class="hmwrap"><div class="maskgrid" id="p5Mask"></div></div>
+    <p class="readout" id="p5MaskRead"></p>
+
+    <div class="note">
+      <p>That red staircase has a name: a <strong>causal mask</strong> — "causal" because a cause can't
+      depend on its future. Every look-right weight is set to effectively minus-infinity <em>before</em> the
+      softmax, so afterwards those cells are exactly <strong>zero</strong>. The word literally cannot see
+      them.</p>
+      <p><strong>Burn this in: a decoder is just an encoder that's forbidden to look right.</strong> Same
+      attention blocks, same query/key/value, same committee of heads — with a triangle of the grid blacked
+      out. Part 2's grid was a full square. This is the lower triangle. That is the entire architectural
+      difference between BERT and GPT.</p>
+    </div>
+
+    <p class="rowlabel">Now watch it write — <span class="tag">one word at a time, real GPT-2</span></p>
+    <p class="halfnote">The model doesn't produce a sentence. It produces <em>one word</em>, reads its own
+    output back in, and goes again. A snake eating its own tail.</p>
+
+    <div id="p5Gen"></div>
+    <div class="stepper">
+      <button class="btn-ghost" id="p5Back" type="button" disabled>◂ Back</button>
+      <span class="stepcap" id="p5Cap"></span>
+      <button class="btn-primary" id="p5Next" type="button">Write the next word ▸</button>
+    </div>
+
+    <div class="note">
+      <p><strong>That's autoregressive generation:</strong> predict one token, append it, feed the longer
+      string back, predict again. When you watch ChatGPT type word by word, <strong>that is not a loading
+      animation</strong> — it is literally computing one token at a time, exactly like this. It cannot
+      produce the 10th word before the 9th.</p>
+    </div>
+
+    <p class="rowlabel">One honest note — <span class="tag">it doesn't output a word</span></p>
+    <p>It outputs a <strong>probability over the entire vocabulary</strong>. Every one of GPT-2's ~50,000
+    tokens gets a score, run through the same softmax you've used since Week 6, all summing to 1. Here is
+    the real distribution after <span class="mono">"The cat sat on the"</span>:</p>
+    <div class="bars" id="p5Bars"></div>
+    <p class="rhyme" id="p5BarCap"></p>
+
+    <div class="note">
+      <p><strong>Notice what the model knows.</strong> Nobody taught it furniture — but every single one of
+      its top guesses is something you could actually sit on. That ranking <em>is</em> the understanding.</p>
+      <p><strong>And notice how flat it is.</strong> No option is above 8%; most of the probability is
+      scattered across tens of thousands of tokens. <em>How</em> you pick from this list — always take the
+      top one? roll weighted dice? — is a real knob called <strong>temperature</strong>, and it's the
+      difference between a repetitive model and a creative one. That's a Week 11 conversation.</p>
+    </div>
+  </section>
+
+  <!-- ============ PART 6 ============ -->
+  <section class="card" id="part-6">
+    <h2><span class="num">06</span> · Encoder-decoder — read fully, then write</h2>
+    <p class="halfnote">You can't write the first English word until you've read the <em>whole</em> French
+    sentence — meaning can live at the end. And you can't just classify it; you have to produce new text.
+    So you want both skills: read it all, then write.</p>
+
+    <p class="rowlabel">Input — <span class="tag">the encoder reads all of this, both directions</span></p>
+    <p class="genline" style="font-size:13.5px;" id="p6Art"></p>
+    <div class="actions">
+      <button class="btn-primary" id="p6Btn" type="button">Run T5 ▸</button>
+    </div>
+    <div class="s-item" data-stage="1" id="p6Out">
+      <p class="rowlabel">Output — <span class="tag">the decoder writes this one word at a time</span></p>
+      <p class="genline" id="p6Sum"></p>
+      <div class="note">
+        <p>The decoder here peeks at <strong>two</strong> things: its own left context, like any writer,
+        <em>and</em> the encoder's full reading of the input. That's read-then-write — the same attention
+        machinery you've studied all day, wired for a different job.</p>
+        <p><strong>The whole transformer world on one line:</strong> encoder = read (BERT, yesterday),
+        decoder = write (GPT, next week), encoder-decoder = read then write (T5, right here). One
+        mechanism, three wirings, chosen by what the task needs.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PART 7 ============ -->
+  <section class="card" id="part-7">
+    <h2><span class="num">07</span> · The bridge — scale a decoder, get an LLM</h2>
+    <p class="halfnote">Here's the secret the phrase "large language model" almost hides from you.</p>
+
+    <p>A large language model is <strong>not a new invention</strong>. It is the decoder you just met — the
+    leftward-looking, one-word-at-a-time writer — with two dials turned way up: <strong>more of it</strong>,
+    and <strong>more to read</strong>. Same causal mask. Same autoregressive loop. Same multi-head
+    committee. Same softmax over the vocabulary. Scaled.</p>
+
+    <div class="scaleviz">
+      <div class="scalerow"><span class="who">GPT-2 (2019)</span>
+        <div class="scalebar" style="width:6px;"></div><span class="amt">124M parameters — the one that just wrote for you</span></div>
+      <div class="scalerow"><span class="who">a modern LLM</span>
+        <div class="scalebar" style="width:min(420px, 62vw);"></div><span class="amt">100–1000× bigger, trained on much of the public internet</span></div>
+    </div>
+    <p class="rhyme">You watched the small one drift and repeat itself. That drift is what disappears with
+    scale — the architecture doesn't change.</p>
+
+    <div class="note">
+      <p><strong>And here's the genuinely strange part.</strong> Scale this same simple machine up enough
+      and it starts doing things nobody built in: answering questions, writing code, following
+      instructions. These are called <strong>emergent abilities</strong>, and — being honest — we do not
+      fully understand why scale produces them. That mystery is Week 11.</p>
+      <p>But you're not walking in as a tourist. When someone says "an LLM is a decoder-only transformer,"
+      you now know exactly what a decoder is, why it's "only," and what the causal mask and the
+      autoregressive loop are doing.</p>
+    </div>
+
+    <details class="qa">
+      <summary>One-breath synthesis — can you give it back? <span class="hint">say it, then open</span></summary>
+      <div class="qa-body">
+        <p><strong>Encoder = read</strong> (BERT — sees both directions — classification, yesterday's
+        fine-tune). <strong>Decoder = write</strong> (GPT — sees only left — generation). <strong>Encoder-decoder
+        = read then write</strong> (T5 — translation, summarization). And it's the <strong>decoder</strong>,
+        scaled up, that becomes ChatGPT.</p>
+      </div>
+    </details>
+  </section>
+
+  <nav class="roadmap">
+    <h2>What you saw today</h2>
+    <ol>
+      <li><span class="n">01</span> Meaning is learned geometry — and the raw table is only a starting point</li>
+      <li><span class="n">02</span> Attention is a grid of real numbers you can read</li>
+      <li><span class="n">03</span> Not one attention — a committee of specialists, most of them messy</li>
+      <li><span class="n">04</span> Three families, split by one rule: who are you allowed to look at?</li>
+      <li><span class="n">05</span> The decoder = an encoder forbidden to look right, writing in a loop</li>
+      <li><span class="n">06</span> Read-then-write closes the set</li>
+      <li><span class="n">07</span> An LLM is that decoder, scaled — which is where Week 11 begins</li>
+    </ol>
+  </nav>
+</main>
+
+<script>
+const D = {"p1":{"words":["cat","kitten","dog","run","ran","airplane"],"raw":[[1.0,0.529,0.548,0.265,0.32,0.381],[0.529,1.0,0.479,0.262,0.349,0.584],[0.548,0.479,1.0,0.279,0.333,0.41],[0.265,0.262,0.279,1.0,0.648,0.296],[0.32,0.349,0.333,0.648,1.0,0.358],[0.381,0.584,0.41,0.296,0.358,1.0]],"ctx":[[1.0,0.838,0.844,0.586,0.611,0.593],[0.838,1.0,0.765,0.578,0.663,0.631],[0.844,0.765,1.0,0.611,0.624,0.595],[0.586,0.578,0.611,1.0,0.821,0.571],[0.611,0.663,0.624,0.821,1.0,0.625],[0.593,0.631,0.595,0.571,0.625,1.0]]},"p1c":{"bank_vs_bank":0.666,"river_bank_vs_river":0.778,"money_bank_vs_cash":0.69},"p2":{"tokens":["[CLS]","the","cat","sat","on","the","mat","because","it","was","soft",".","[SEP]"],"heads_L5":[[[0.012,0.038,0.224,0.009,0.003,0.006,0.031,0.026,0.004,0.009,0.03,0.02,0.589],[0.01,0.044,0.311,0.014,0.001,0.001,0.032,0.01,0.003,0.002,0.022,0.004,0.545],[0.008,0.007,0.368,0.004,0.0,0.0,0.017,0.003,0.001,0.0,0.008,0.008,0.575],[0.012,0.012,0.153,0.128,0.009,0.002,0.029,0.006,0.005,0.003,0.028,0.009,0.603],[0.018,0.012,0.093,0.145,0.078,0.013,0.082,0.011,0.012,0.002,0.072,0.009,0.454],[0.008,0.011,0.097,0.023,0.007,0.012,0.266,0.006,0.005,0.002,0.041,0.009,0.514],[0.008,0.002,0.071,0.007,0.001,0.001,0.206,0.001,0.001,0.0,0.009,0.013,0.681],[0.006,0.005,0.009,0.011,0.004,0.002,0.005,0.373,0.008,0.01,0.044,0.013,0.511],[0.008,0.018,0.165,0.06,0.013,0.008,0.156,0.013,0.016,0.013,0.208,0.008,0.314],[0.004,0.012,0.04,0.03,0.006,0.004,0.02,0.05,0.012,0.046,0.265,0.007,0.504],[0.007,0.003,0.052,0.006,0.001,0.001,0.029,0.004,0.004,0.003,0.359,0.018,0.512],[0.002,0.008,0.013,0.003,0.001,0.001,0.002,0.07,0.003,0.008,0.012,0.007,0.869],[0.0,0.007,0.04,0.003,0.0,0.001,0.009,0.006,0.001,0.001,0.011,0.0,0.919]],[[0.004,0.019,0.018,0.001,0.0,0.001,0.001,0.003,0.001,0.001,0.004,0.004,0.942],[0.054,0.098,0.105,0.015,0.004,0.004,0.013,0.005,0.005,0.002,0.007,0.015,0.674],[0.015,0.025,0.023,0.004,0.001,0.002,0.004,0.002,0.001,0.001,0.001,0.003,0.917],[0.056,0.171,0.142,0.033,0.017,0.024,0.038,0.004,0.016,0.003,0.007,0.013,0.475],[0.064,0.085,0.093,0.029,0.01,0.039,0.18,0.002,0.014,0.003,0.007,0.011,0.463],[0.098,0.047,0.062,0.007,0.003,0.017,0.104,0.002,0.006,0.002,0.005,0.013,0.633],[0.024,0.018,0.024,0.005,0.002,0.005,0.014,0.004,0.006,0.002,0.004,0.009,0.882],[0.02,0.055,0.036,0.09,0.028,0.017,0.019,0.023,0.063,0.08,0.13,0.005,0.434],[0.016,0.213,0.302,0.076,0.033,0.075,0.137,0.007,0.013,0.01,0.034,0.013,0.071],[0.043,0.192,0.217,0.052,0.024,0.055,0.07,0.009,0.053,0.028,0.121,0.01,0.127],[0.023,0.095,0.131,0.053,0.016,0.037,0.073,0.009,0.045,0.022,0.068,0.009,0.417],[0.182,0.054,0.031,0.051,0.006,0.008,0.007,0.023,0.009,0.051,0.028,0.04,0.511],[0.006,0.021,0.02,0.003,0.001,0.002,0.003,0.004,0.001,0.002,0.004,0.007,0.927]],[[0.004,0.018,0.029,0.055,0.008,0.008,0.013,0.094,0.004,0.083,0.023,0.01,0.65],[0.04,0.051,0.033,0.051,0.016,0.046,0.043,0.11,0.005,0.02,0.011,0.057,0.518],[0.026,0.032,0.028,0.019,0.008,0.024,0.028,0.022,0.005,0.006,0.003,0.015,0.784],[0.052,0.158,0.073,0.037,0.014,0.047,0.021,0.146,0.019,0.023,0.009,0.154,0.246],[0.045,0.188,0.07,0.093,0.03,0.05,0.019,0.157,0.037,0.028,0.016,0.081,0.186],[0.059,0.223,0.068,0.121,0.03,0.043,0.016,0.108,0.015,0.025,0.01,0.098,0.185],[0.044,0.081,0.063,0.045,0.022,0.028,0.024,0.028,0.018,0.014,0.008,0.012,0.615],[0.036,0.113,0.057,0.209,0.087,0.029,0.046,0.078,0.011,0.02,0.014,0.046,0.253],[0.042,0.109,0.075,0.067,0.023,0.044,0.082,0.16,0.017,0.028,0.024,0.048,0.282],[0.038,0.115,0.067,0.068,0.019,0.033,0.049,0.24,0.032,0.037,0.033,0.083,0.186],[0.038,0.051,0.049,0.038,0.015,0.026,0.056,0.136,0.048,0.044,0.033,0.019,0.447],[0.035,0.054,0.034,0.084,0.036,0.029,0.019,0.08,0.035,0.1,0.061,0.032,0.403],[0.029,0.024,0.042,0.042,0.005,0.008,0.014,0.048,0.007,0.032,0.012,0.02,0.716]],[[0.004,0.004,0.004,0.005,0.0,0.001,0.03,0.017,0.006,0.013,0.024,0.013,0.878],[0.022,0.031,0.054,0.052,0.004,0.002,0.02,0.018,0.057,0.021,0.061,0.022,0.635],[0.036,0.096,0.028,0.063,0.006,0.006,0.012,0.02,0.074,0.026,0.069,0.013,0.552],[0.025,0.049,0.029,0.04,0.007,0.005,0.008,0.043,0.069,0.018,0.034,0.05,0.623],[0.017,0.05,0.019,0.151,0.017,0.01,0.011,0.053,0.037,0.019,0.024,0.043,0.549],[0.016,0.013,0.013,0.083,0.044,0.022,0.065,0.037,0.025,0.01,0.023,0.051,0.599],[0.026,0.023,0.01,0.082,0.084,0.074,0.034,0.023,0.052,0.013,0.03,0.024,0.526],[0.007,0.017,0.009,0.035,0.008,0.005,0.008,0.044,0.013,0.018,0.019,0.021,0.798],[0.003,0.007,0.007,0.037,0.005,0.002,0.032,0.072,0.06,0.081,0.466,0.018,0.211],[0.005,0.005,0.008,0.009,0.002,0.001,0.006,0.179,0.067,0.032,0.117,0.057,0.512],[0.009,0.008,0.011,0.014,0.003,0.004,0.005,0.121,0.2,0.157,0.08,0.025,0.363],[0.002,0.004,0.002,0.004,0.001,0.002,0.007,0.02,0.012,0.027,0.018,0.011,0.891],[0.073,0.025,0.023,0.016,0.006,0.011,0.026,0.039,0.016,0.022,0.02,0.104,0.621]],[[0.008,0.038,0.03,0.028,0.004,0.005,0.005,0.027,0.005,0.006,0.005,0.025,0.815],[0.007,0.062,0.074,0.024,0.006,0.007,0.008,0.018,0.007,0.005,0.004,0.009,0.77],[0.006,0.016,0.02,0.011,0.002,0.003,0.011,0.004,0.004,0.003,0.004,0.003,0.912],[0.003,0.032,0.024,0.027,0.02,0.023,0.031,0.053,0.011,0.008,0.011,0.007,0.75],[0.002,0.016,0.007,0.023,0.008,0.025,0.025,0.028,0.009,0.007,0.006,0.004,0.84],[0.003,0.018,0.023,0.035,0.009,0.01,0.025,0.03,0.007,0.006,0.004,0.007,0.823],[0.003,0.005,0.009,0.011,0.002,0.002,0.008,0.016,0.004,0.003,0.003,0.003,0.932],[0.004,0.017,0.01,0.012,0.007,0.005,0.005,0.016,0.017,0.015,0.021,0.008,0.863],[0.007,0.016,0.014,0.022,0.004,0.005,0.019,0.017,0.016,0.038,0.055,0.008,0.778],[0.006,0.026,0.008,0.022,0.004,0.008,0.007,0.047,0.03,0.046,0.044,0.022,0.73],[0.003,0.004,0.003,0.004,0.002,0.004,0.006,0.021,0.013,0.014,0.016,0.005,0.906],[0.015,0.014,0.006,0.01,0.003,0.004,0.004,0.014,0.015,0.016,0.02,0.037,0.842],[0.024,0.031,0.051,0.019,0.004,0.006,0.01,0.015,0.008,0.014,0.009,0.091,0.719]],[[0.008,0.017,0.074,0.015,0.004,0.005,0.057,0.221,0.007,0.028,0.022,0.02,0.524],[0.031,0.059,0.105,0.083,0.022,0.02,0.078,0.163,0.02,0.072,0.046,0.029,0.271],[0.021,0.012,0.046,0.014,0.006,0.003,0.031,0.061,0.007,0.018,0.022,0.023,0.735],[0.016,0.043,0.063,0.074,0.037,0.03,0.061,0.158,0.045,0.113,0.049,0.029,0.281],[0.014,0.032,0.099,0.065,0.02,0.018,0.102,0.117,0.031,0.056,0.071,0.027,0.347],[0.045,0.067,0.148,0.058,0.011,0.027,0.23,0.114,0.015,0.042,0.039,0.037,0.166],[0.026,0.019,0.155,0.012,0.006,0.007,0.204,0.032,0.009,0.008,0.04,0.012,0.471],[0.046,0.092,0.045,0.083,0.07,0.039,0.017,0.139,0.024,0.079,0.055,0.045,0.264],[0.018,0.039,0.097,0.078,0.039,0.016,0.145,0.045,0.017,0.028,0.07,0.016,0.391],[0.036,0.092,0.093,0.19,0.086,0.042,0.075,0.056,0.021,0.057,0.073,0.028,0.152],[0.019,0.026,0.095,0.044,0.023,0.011,0.109,0.025,0.007,0.01,0.061,0.026,0.544],[0.002,0.002,0.006,0.003,0.002,0.001,0.002,0.024,0.001,0.004,0.005,0.004,0.945],[0.054,0.098,0.14,0.058,0.007,0.022,0.074,0.075,0.008,0.037,0.028,0.016,0.383]],[[0.008,0.009,0.005,0.004,0.004,0.005,0.001,0.007,0.007,0.004,0.003,0.005,0.941],[0.073,0.125,0.011,0.003,0.001,0.003,0.001,0.004,0.014,0.005,0.002,0.019,0.74],[0.027,0.037,0.032,0.004,0.001,0.003,0.002,0.002,0.016,0.002,0.002,0.01,0.862],[0.034,0.01,0.009,0.079,0.012,0.005,0.004,0.005,0.015,0.017,0.009,0.014,0.785],[0.032,0.002,0.002,0.012,0.027,0.01,0.002,0.007,0.009,0.007,0.005,0.015,0.87],[0.04,0.005,0.002,0.002,0.003,0.032,0.002,0.007,0.015,0.004,0.002,0.013,0.872],[0.01,0.002,0.003,0.001,0.001,0.005,0.011,0.004,0.01,0.002,0.002,0.01,0.939],[0.045,0.005,0.003,0.004,0.003,0.004,0.004,0.168,0.017,0.01,0.003,0.054,0.681],[0.042,0.01,0.007,0.005,0.002,0.009,0.002,0.007,0.091,0.014,0.003,0.018,0.791],[0.029,0.003,0.002,0.011,0.001,0.001,0.001,0.006,0.015,0.061,0.004,0.016,0.85],[0.013,0.002,0.002,0.005,0.003,0.002,0.001,0.006,0.005,0.016,0.029,0.011,0.904],[0.084,0.014,0.004,0.006,0.004,0.006,0.002,0.045,0.009,0.008,0.004,0.123,0.691],[0.021,0.014,0.007,0.005,0.003,0.005,0.002,0.005,0.007,0.005,0.005,0.014,0.908]],[[0.006,0.007,0.116,0.006,0.0,0.0,0.018,0.005,0.002,0.003,0.019,0.009,0.806],[0.004,0.027,0.191,0.03,0.006,0.002,0.046,0.007,0.006,0.005,0.072,0.005,0.597],[0.005,0.01,0.089,0.018,0.004,0.001,0.046,0.005,0.002,0.002,0.036,0.005,0.775],[0.004,0.031,0.104,0.07,0.03,0.012,0.107,0.014,0.019,0.012,0.106,0.005,0.486],[0.003,0.015,0.066,0.123,0.055,0.027,0.455,0.007,0.023,0.006,0.073,0.003,0.144],[0.002,0.016,0.141,0.096,0.023,0.009,0.344,0.008,0.012,0.005,0.083,0.003,0.258],[0.008,0.026,0.173,0.044,0.005,0.003,0.107,0.013,0.008,0.003,0.04,0.008,0.562],[0.002,0.038,0.023,0.108,0.034,0.015,0.014,0.036,0.028,0.125,0.271,0.003,0.302],[0.001,0.013,0.175,0.076,0.021,0.005,0.133,0.005,0.008,0.016,0.446,0.002,0.098],[0.002,0.024,0.058,0.047,0.015,0.007,0.044,0.008,0.018,0.037,0.521,0.003,0.216],[0.008,0.029,0.128,0.053,0.014,0.007,0.069,0.006,0.011,0.018,0.354,0.009,0.293],[0.001,0.004,0.013,0.005,0.001,0.0,0.002,0.008,0.003,0.015,0.062,0.001,0.885],[0.001,0.004,0.032,0.003,0.0,0.0,0.006,0.003,0.0,0.001,0.015,0.001,0.933]],[[0.031,0.068,0.102,0.042,0.01,0.007,0.022,0.054,0.019,0.029,0.023,0.061,0.529],[0.031,0.166,0.118,0.085,0.011,0.009,0.012,0.015,0.052,0.025,0.012,0.045,0.42],[0.029,0.122,0.301,0.059,0.014,0.006,0.02,0.007,0.036,0.017,0.01,0.016,0.365],[0.02,0.099,0.073,0.17,0.048,0.045,0.03,0.023,0.077,0.03,0.017,0.024,0.345],[0.014,0.063,0.079,0.188,0.073,0.049,0.079,0.011,0.046,0.014,0.037,0.026,0.322],[0.031,0.054,0.033,0.137,0.046,0.065,0.105,0.01,0.076,0.02,0.033,0.072,0.318],[0.039,0.034,0.055,0.044,0.045,0.049,0.131,0.006,0.022,0.006,0.019,0.017,0.535],[0.004,0.014,0.012,0.041,0.007,0.004,0.003,0.146,0.013,0.052,0.014,0.019,0.671],[0.016,0.104,0.19,0.122,0.063,0.09,0.061,0.01,0.037,0.028,0.043,0.017,0.218],[0.029,0.086,0.081,0.117,0.041,0.049,0.039,0.042,0.077,0.072,0.066,0.042,0.261],[0.019,0.024,0.064,0.043,0.078,0.052,0.047,0.017,0.05,0.038,0.1,0.016,0.451],[0.037,0.032,0.034,0.04,0.017,0.013,0.007,0.077,0.021,0.036,0.031,0.106,0.551],[0.121,0.081,0.043,0.047,0.02,0.049,0.03,0.067,0.033,0.05,0.025,0.28,0.155]],[[0.018,0.038,0.007,0.003,0.001,0.003,0.002,0.014,0.005,0.006,0.007,0.014,0.884],[0.007,0.006,0.006,0.002,0.001,0.001,0.001,0.005,0.002,0.001,0.003,0.012,0.954],[0.014,0.066,0.012,0.003,0.002,0.008,0.003,0.004,0.005,0.003,0.007,0.011,0.86],[0.012,0.011,0.055,0.011,0.003,0.003,0.003,0.006,0.024,0.006,0.003,0.016,0.847],[0.006,0.004,0.007,0.08,0.012,0.004,0.005,0.005,0.009,0.004,0.003,0.005,0.856],[0.004,0.003,0.006,0.02,0.031,0.007,0.008,0.008,0.005,0.003,0.004,0.008,0.894],[0.013,0.01,0.013,0.004,0.005,0.015,0.006,0.007,0.004,0.002,0.002,0.013,0.906],[0.007,0.006,0.006,0.01,0.003,0.004,0.004,0.019,0.013,0.006,0.013,0.011,0.897],[0.007,0.002,0.003,0.007,0.003,0.002,0.002,0.029,0.006,0.006,0.005,0.013,0.915],[0.003,0.002,0.008,0.004,0.001,0.001,0.002,0.014,0.016,0.004,0.004,0.007,0.934],[0.008,0.004,0.007,0.007,0.002,0.002,0.003,0.008,0.025,0.025,0.009,0.009,0.891],[0.013,0.005,0.004,0.003,0.001,0.002,0.001,0.01,0.009,0.006,0.024,0.02,0.902],[0.01,0.024,0.021,0.006,0.004,0.009,0.009,0.013,0.011,0.011,0.012,0.025,0.843]],[[0.061,0.063,0.195,0.055,0.012,0.018,0.057,0.175,0.024,0.034,0.044,0.033,0.23],[0.031,0.059,0.126,0.158,0.074,0.037,0.05,0.09,0.131,0.053,0.051,0.021,0.119],[0.025,0.028,0.033,0.091,0.032,0.033,0.032,0.048,0.137,0.054,0.056,0.014,0.417],[0.049,0.075,0.052,0.071,0.068,0.057,0.035,0.261,0.077,0.035,0.04,0.057,0.123],[0.093,0.058,0.048,0.037,0.024,0.057,0.033,0.295,0.084,0.031,0.024,0.057,0.16],[0.081,0.083,0.093,0.047,0.022,0.048,0.058,0.138,0.082,0.038,0.035,0.051,0.226],[0.032,0.032,0.032,0.021,0.006,0.021,0.019,0.061,0.07,0.023,0.024,0.027,0.631],[0.029,0.029,0.022,0.039,0.012,0.017,0.016,0.076,0.074,0.129,0.177,0.029,0.349],[0.034,0.016,0.028,0.044,0.017,0.009,0.012,0.032,0.06,0.124,0.165,0.04,0.419],[0.08,0.027,0.028,0.02,0.006,0.006,0.008,0.065,0.036,0.051,0.14,0.063,0.472],[0.095,0.015,0.017,0.009,0.003,0.004,0.005,0.021,0.03,0.038,0.037,0.061,0.666],[0.213,0.055,0.035,0.078,0.007,0.011,0.008,0.042,0.011,0.016,0.009,0.021,0.494],[0.048,0.059,0.104,0.04,0.011,0.022,0.041,0.078,0.02,0.036,0.03,0.038,0.472]],[[0.049,0.102,0.145,0.038,0.042,0.042,0.038,0.102,0.042,0.023,0.033,0.052,0.294],[0.057,0.074,0.072,0.068,0.038,0.047,0.027,0.044,0.033,0.03,0.047,0.063,0.4],[0.041,0.04,0.022,0.017,0.008,0.024,0.04,0.016,0.017,0.013,0.028,0.031,0.703],[0.073,0.048,0.023,0.035,0.03,0.049,0.06,0.022,0.03,0.048,0.058,0.047,0.477],[0.073,0.048,0.029,0.064,0.022,0.062,0.086,0.017,0.022,0.023,0.022,0.028,0.505],[0.073,0.067,0.084,0.065,0.051,0.048,0.111,0.024,0.032,0.018,0.024,0.069,0.333],[0.028,0.029,0.046,0.031,0.018,0.021,0.034,0.01,0.016,0.007,0.018,0.021,0.722],[0.06,0.044,0.019,0.027,0.009,0.014,0.01,0.02,0.018,0.03,0.018,0.075,0.657],[0.065,0.076,0.059,0.042,0.039,0.079,0.067,0.027,0.012,0.023,0.027,0.05,0.433],[0.076,0.064,0.043,0.057,0.027,0.031,0.024,0.03,0.02,0.034,0.03,0.067,0.495],[0.029,0.048,0.041,0.039,0.019,0.021,0.022,0.013,0.013,0.012,0.009,0.016,0.717],[0.059,0.032,0.046,0.021,0.009,0.014,0.029,0.094,0.036,0.026,0.023,0.056,0.555],[0.096,0.076,0.061,0.074,0.041,0.04,0.03,0.104,0.048,0.059,0.05,0.106,0.215]]],"layer_avg":[[[0.461,0.072,0.03,0.024,0.028,0.066,0.027,0.023,0.034,0.026,0.025,0.111,0.072],[0.4,0.043,0.094,0.063,0.052,0.032,0.029,0.057,0.039,0.053,0.035,0.039,0.063],[0.328,0.101,0.078,0.125,0.056,0.04,0.052,0.03,0.017,0.021,0.027,0.026,0.099],[0.31,0.036,0.078,0.055,0.125,0.049,0.067,0.053,0.038,0.025,0.063,0.023,0.078],[0.184,0.036,0.035,0.203,0.041,0.114,0.076,0.078,0.046,0.037,0.055,0.035,0.06],[0.249,0.034,0.022,0.071,0.158,0.037,0.103,0.098,0.043,0.059,0.032,0.041,0.054],[0.368,0.027,0.053,0.065,0.044,0.074,0.073,0.057,0.046,0.025,0.061,0.024,0.083],[0.279,0.025,0.021,0.05,0.051,0.059,0.059,0.053,0.124,0.072,0.055,0.06,0.093],[0.14,0.024,0.037,0.04,0.033,0.029,0.045,0.257,0.048,0.14,0.071,0.054,0.081],[0.145,0.023,0.021,0.036,0.036,0.027,0.028,0.175,0.172,0.048,0.132,0.072,0.085],[0.229,0.022,0.042,0.048,0.026,0.015,0.073,0.057,0.045,0.104,0.078,0.113,0.15],[0.233,0.023,0.016,0.031,0.033,0.023,0.016,0.054,0.048,0.085,0.12,0.097,0.221],[0.234,0.06,0.016,0.016,0.047,0.047,0.012,0.015,0.041,0.03,0.023,0.251,0.208]],[[0.565,0.036,0.022,0.023,0.021,0.022,0.017,0.024,0.013,0.017,0.019,0.056,0.166],[0.232,0.066,0.228,0.063,0.03,0.061,0.028,0.03,0.028,0.019,0.022,0.073,0.121],[0.218,0.098,0.086,0.219,0.04,0.041,0.067,0.016,0.024,0.021,0.018,0.058,0.095],[0.224,0.058,0.059,0.092,0.212,0.032,0.039,0.033,0.016,0.033,0.024,0.07,0.109],[0.233,0.04,0.037,0.139,0.079,0.195,0.071,0.034,0.013,0.013,0.02,0.044,0.083],[0.189,0.095,0.043,0.066,0.059,0.065,0.233,0.047,0.024,0.018,0.023,0.041,0.096],[0.289,0.043,0.056,0.027,0.059,0.062,0.08,0.184,0.022,0.018,0.014,0.047,0.098],[0.301,0.028,0.014,0.052,0.033,0.024,0.01,0.086,0.196,0.064,0.033,0.067,0.092],[0.208,0.068,0.044,0.038,0.025,0.045,0.026,0.043,0.044,0.206,0.058,0.066,0.127],[0.255,0.029,0.034,0.046,0.024,0.023,0.017,0.059,0.071,0.052,0.227,0.069,0.095],[0.279,0.023,0.026,0.038,0.033,0.025,0.022,0.044,0.046,0.054,0.078,0.228,0.104],[0.336,0.031,0.026,0.045,0.028,0.015,0.016,0.047,0.025,0.036,0.034,0.077,0.283],[0.564,0.019,0.013,0.012,0.015,0.017,0.009,0.013,0.008,0.012,0.01,0.034,0.273]],[[0.055,0.039,0.064,0.024,0.016,0.016,0.047,0.026,0.01,0.016,0.031,0.037,0.622],[0.084,0.06,0.146,0.044,0.022,0.053,0.036,0.021,0.019,0.021,0.024,0.042,0.427],[0.078,0.077,0.061,0.03,0.026,0.029,0.025,0.012,0.015,0.012,0.016,0.025,0.594],[0.049,0.052,0.096,0.029,0.049,0.044,0.094,0.022,0.025,0.025,0.015,0.03,0.469],[0.037,0.045,0.066,0.176,0.041,0.043,0.147,0.022,0.017,0.014,0.015,0.021,0.355],[0.039,0.067,0.068,0.092,0.054,0.055,0.203,0.02,0.017,0.02,0.023,0.033,0.309],[0.053,0.027,0.035,0.062,0.043,0.053,0.02,0.012,0.014,0.01,0.011,0.014,0.645],[0.057,0.026,0.027,0.036,0.033,0.021,0.018,0.042,0.033,0.06,0.065,0.052,0.529],[0.046,0.058,0.087,0.035,0.022,0.036,0.033,0.088,0.028,0.06,0.136,0.068,0.305],[0.042,0.025,0.023,0.038,0.01,0.019,0.017,0.125,0.055,0.032,0.154,0.077,0.383],[0.062,0.026,0.02,0.012,0.012,0.023,0.015,0.051,0.037,0.043,0.029,0.046,0.622],[0.051,0.042,0.038,0.034,0.013,0.011,0.018,0.04,0.021,0.041,0.067,0.069,0.556],[0.009,0.003,0.002,0.003,0.002,0.001,0.002,0.001,0.001,0.001,0.001,0.002,0.972]],[[0.02,0.024,0.038,0.02,0.011,0.008,0.026,0.03,0.007,0.008,0.016,0.068,0.726],[0.045,0.024,0.103,0.047,0.032,0.018,0.013,0.035,0.013,0.013,0.022,0.027,0.608],[0.02,0.049,0.021,0.029,0.017,0.012,0.01,0.023,0.016,0.006,0.014,0.011,0.772],[0.04,0.047,0.114,0.043,0.052,0.043,0.033,0.055,0.019,0.01,0.012,0.023,0.508],[0.028,0.03,0.066,0.173,0.02,0.04,0.128,0.037,0.021,0.006,0.008,0.013,0.428],[0.021,0.024,0.054,0.077,0.124,0.026,0.163,0.028,0.035,0.009,0.014,0.01,0.415],[0.015,0.01,0.023,0.027,0.052,0.084,0.017,0.012,0.016,0.005,0.006,0.007,0.727],[0.024,0.024,0.016,0.02,0.013,0.011,0.016,0.031,0.033,0.041,0.063,0.026,0.683],[0.014,0.019,0.034,0.024,0.018,0.016,0.025,0.177,0.024,0.082,0.19,0.022,0.356],[0.018,0.016,0.015,0.011,0.006,0.014,0.011,0.106,0.135,0.029,0.154,0.042,0.443],[0.014,0.012,0.013,0.006,0.004,0.005,0.01,0.065,0.06,0.083,0.038,0.028,0.663],[0.022,0.055,0.018,0.022,0.006,0.007,0.003,0.043,0.015,0.021,0.072,0.039,0.678],[0.01,0.003,0.003,0.001,0.001,0.001,0.002,0.002,0.002,0.001,0.002,0.015,0.956]],[[0.018,0.035,0.079,0.022,0.007,0.008,0.023,0.062,0.011,0.02,0.02,0.022,0.673],[0.031,0.067,0.1,0.049,0.015,0.015,0.028,0.041,0.028,0.02,0.028,0.025,0.554],[0.021,0.041,0.084,0.026,0.007,0.009,0.021,0.016,0.025,0.012,0.021,0.013,0.705],[0.03,0.062,0.067,0.064,0.025,0.025,0.036,0.062,0.034,0.026,0.031,0.036,0.504],[0.032,0.048,0.051,0.084,0.031,0.03,0.09,0.059,0.028,0.017,0.03,0.026,0.475],[0.038,0.051,0.064,0.058,0.023,0.028,0.111,0.041,0.025,0.015,0.025,0.036,0.485],[0.022,0.023,0.054,0.026,0.016,0.019,0.067,0.017,0.018,0.007,0.017,0.014,0.7],[0.022,0.036,0.021,0.056,0.023,0.013,0.013,0.095,0.025,0.048,0.065,0.027,0.557],[0.022,0.052,0.093,0.053,0.022,0.029,0.071,0.035,0.029,0.034,0.129,0.021,0.41],[0.029,0.054,0.054,0.052,0.019,0.02,0.029,0.062,0.033,0.042,0.118,0.034,0.453],[0.023,0.026,0.05,0.026,0.015,0.014,0.036,0.032,0.038,0.033,0.096,0.019,0.592],[0.054,0.023,0.019,0.026,0.007,0.008,0.007,0.042,0.014,0.026,0.025,0.038,0.712],[0.04,0.039,0.049,0.026,0.009,0.015,0.021,0.038,0.013,0.023,0.018,0.058,0.651]],[[0.04,0.069,0.051,0.061,0.023,0.032,0.04,0.082,0.024,0.047,0.034,0.29,0.207],[0.038,0.044,0.048,0.026,0.014,0.017,0.021,0.033,0.017,0.016,0.014,0.477,0.235],[0.027,0.036,0.061,0.02,0.01,0.016,0.028,0.017,0.013,0.01,0.015,0.559,0.187],[0.031,0.036,0.032,0.064,0.026,0.025,0.021,0.046,0.02,0.022,0.021,0.468,0.187],[0.027,0.028,0.028,0.041,0.051,0.035,0.029,0.046,0.027,0.02,0.024,0.481,0.164],[0.05,0.039,0.039,0.036,0.036,0.05,0.051,0.041,0.028,0.023,0.019,0.371,0.218],[0.03,0.022,0.026,0.021,0.015,0.028,0.047,0.018,0.012,0.011,0.013,0.548,0.209],[0.022,0.024,0.012,0.027,0.014,0.017,0.012,0.084,0.013,0.022,0.015,0.518,0.22],[0.033,0.032,0.049,0.032,0.026,0.036,0.052,0.035,0.055,0.031,0.039,0.421,0.159],[0.035,0.034,0.03,0.038,0.023,0.03,0.028,0.065,0.043,0.054,0.042,0.4,0.177],[0.02,0.02,0.022,0.023,0.018,0.021,0.025,0.038,0.026,0.026,0.083,0.533,0.148],[0.021,0.014,0.016,0.01,0.005,0.008,0.011,0.017,0.007,0.009,0.011,0.66,0.211],[0.034,0.024,0.024,0.016,0.007,0.013,0.016,0.023,0.008,0.012,0.011,0.563,0.248]]],"coref_head":6},"p5":{"prompt":"The cat sat on the","top":[{"tok":" floor","p":0.0764},{"tok":" bed","p":0.0653},{"tok":" couch","p":0.0541},{"tok":" ground","p":0.0521},{"tok":" edge","p":0.0478},{"tok":" bench","p":0.0316},{"tok":" table","p":0.0315},{"tok":" sofa","p":0.0288}],"rest_mass":0.6124,"vocab":50257,"trace":[{"sofar":"The cat sat on the","pick":" floor","p":0.0764},{"sofar":"The cat sat on the floor","pick":",","p":0.2614},{"sofar":"The cat sat on the floor,","pick":" and","p":0.0478},{"sofar":"The cat sat on the floor, and","pick":" the","p":0.1277},{"sofar":"The cat sat on the floor, and the","pick":" cat","p":0.0799},{"sofar":"The cat sat on the floor, and the cat","pick":" was","p":0.0861}]},"p6":{"article":"In 2017, a paper titled \"Attention Is All You Need\" introduced the Transformer architecture. It replaced recurrent neural networks for sequence modeling. The key innovation was the attention mechanism, which allows the model to consider all positions in the sequence in parallel rather than processing them sequentially. This made training dramatically faster and enabled scaling to much larger models.","summary":"a paper titled \"Attention Is All You Need\" introduced the Transformer architecture. the attention mechanism allows the model to consider all positions in the sequence in parallel rather than processing them sequentially."}};
+
+/* ---------- viridis (same scale rule as the Day 1 companion) ---------- */
+const VIR = [[0,[68,1,84]],[.125,[72,40,120]],[.25,[62,73,137]],[.375,[49,104,142]],
+  [.5,[38,130,142]],[.625,[31,158,137]],[.75,[53,183,121]],[.875,[110,206,88]],[1,[253,231,37]]];
+function virRGB(t){ t=Math.min(1,Math.max(0,t));
+  for(let i=1;i<VIR.length;i++){ if(t<=VIR[i][0]){ const [a,c0]=VIR[i-1],[b,c1]=VIR[i];
+    const f=(t-a)/(b-a); return c0.map((c,k)=>Math.round(c+f*(c1[k]-c))); } }
+  return [253,231,37]; }
+const vir = t => { const c=virRGB(t); return `rgb(${c[0]},${c[1]},${c[2]})`; };
+const inkFor = c => (0.299*c[0]+0.587*c[1]+0.114*c[2])>150 ? '#182220' : '#F5F7F6';
+
+/* generic annotated heat grid, autoscaled to its own range */
+function drawGrid(el, m, rowLabs, colLabs, opts={}) {
+  const flat = m.flat(), lo = Math.min(...flat), hi = Math.max(...flat);
+  el.style.gridTemplateColumns = `62px repeat(${colLabs.length}, 1fr)`;
+  el.innerHTML = '';
+  el.appendChild(document.createElement('span'));
+  colLabs.forEach((t,c) => { const d=document.createElement('div');
+    d.className='hmlab'+(opts.hotCol===c?' hot':''); d.textContent=t; el.appendChild(d); });
+  m.forEach((row,r) => {
+    const rl=document.createElement('div');
+    rl.className='hmlab rowl'+(opts.hotRow===r?' hot':''); rl.textContent=rowLabs[r];
+    el.appendChild(rl);
+    const rowMax = Math.max(...row);
+    row.forEach((v,c) => {
+      const cell=document.createElement('div');
+      const dim = opts.spotRow!=null && r!==opts.spotRow;
+      cell.className='hmcell'+(v===rowMax?' rowmax':'')+(dim?' dim':'');
+      cell.tabIndex=0;
+      const rgb=virRGB((v-lo)/(hi-lo||1));
+      cell.style.backgroundColor=`rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
+      cell.style.color=inkFor(rgb);
+      cell.textContent=v.toFixed(2);
+      const msg=(opts.fmt||((a,b,x)=>`${a} → ${b} = ${x.toFixed(2)}`))(rowLabs[r],colLabs[c],v);
+      cell.title=msg;
+      const show=()=>{ if(opts.read) opts.read.textContent=msg; };
+      cell.addEventListener('mouseenter',show); cell.addEventListener('focus',show);
+      el.appendChild(cell);
+    });
+  });
+  if (opts.scale) opts.scale.textContent=`colors stretched to this view (${lo.toFixed(2)}–${hi.toFixed(2)})`;
+}
+
+/* ---------- PART 1 ---------- */
+const p1Grid=document.getElementById('p1Grid'), p1Read=document.getElementById('p1Read');
+const p1Scale=document.getElementById('p1Scale'), p1Cap=document.getElementById('p1Cap');
+drawGrid(p1Grid, D.p1.ctx, D.p1.words, D.p1.words,
+  {read:p1Read, scale:p1Scale, fmt:(a,b,v)=>`${a} ↔ ${b} = ${v.toFixed(2)} similarity`});
+p1Cap.innerHTML = `The animals lock together (0.76–0.84). <span class="mono">run</span> and
+  <span class="mono">ran</span> lock together (0.82). And <span class="mono">airplane</span>'s best score
+  anywhere (0.63) sits below <em>every</em> within-cluster value — the loner, exactly as you predicted.
+  <strong>Nobody hand-placed these.</strong> The network worked out that cat, kitten and dog belong
+  together purely from reading text — the same way your Week 8 CNN invented edge detectors nobody
+  programmed.`;
+
+document.getElementById('p1cBtn').addEventListener('click',()=>{
+  const o=document.getElementById('p1cOut'); o.classList.add('shown');
+  o.innerHTML=`
+    <div class="note">
+      <p><strong>It can't — not from the embedding alone.</strong> But watch what happens once attention lets
+      each word look at its neighbors. Same word <span class="mono">bank</span>, two sentences:</p>
+      <p class="mono" style="font-size:14px;">
+        “I sat on the <b>bank</b> of the river.”  vs  “I deposited cash at the <b>bank</b>.”<br><br>
+        bank ↔ bank &nbsp;(across the two sentences) &nbsp; <b>${D.p1c.bank_vs_bank.toFixed(3)}</b> — the same word, no longer the same vector<br>
+        river-bank ↔ river &nbsp; <b>${D.p1c.river_bank_vs_river.toFixed(3)}</b><br>
+        money-bank ↔ cash &nbsp;&nbsp; <b>${D.p1c.money_bank_vs_cash.toFixed(3)}</b>
+      </p>
+      <p>Each <span class="mono">bank</span> drifted toward the company it was keeping — closer to
+      <span class="mono">river</span> in one sentence, closer to <span class="mono">cash</span> in the other,
+      and only <strong>${D.p1c.bank_vs_bank.toFixed(3)}</strong> similar to each other. The embedding is the
+      <em>seed</em>; attention grows the context-specific meaning. That's why these are called
+      <strong>contextual embeddings</strong>, and it's the whole reason BERT beat older word-vector methods.</p>
+    </div>`;
+});
+
+/* ---------- shared: attention matrices ---------- */
+const TK=D.p2.tokens, WIX=TK.map((t,i)=>i).filter(i=>TK[i]!=='[CLS]'&&TK[i]!=='[SEP]');
+const wordsOnly = m => WIX.map(r=>{ const row=WIX.map(c=>m[r][c]); const s=row.reduce((a,b)=>a+b,0);
+  return row.map(v=>v/s); });
+const WTK = WIX.map(i=>TK[i]);
+const IT = WTK.indexOf('it'), MAT = WTK.indexOf('mat');
+
+/* ---------- PART 2 ---------- */
+const p2Grid=document.getElementById('p2Grid'), p2Read=document.getElementById('p2Read'),
+      p2Scale=document.getElementById('p2Scale');
+const CH = D.p2.coref_head-1;             // layer 5, head 6 — the pronoun tracker
+let p2Mode='all';
+function p2Draw(mode){
+  p2Mode=mode;
+  const full=D.p2.heads_L5[CH];
+  const m = mode==='all' ? full : wordsOnly(full);
+  const labs = mode==='all' ? TK : WTK;
+  const spot = mode==='spot' ? labs.indexOf('it') : null;
+  drawGrid(p2Grid, mode==='all'?full:wordsOnly(full), labs, labs,
+    {read:p2Read, scale:p2Scale, spotRow:spot,
+     hotRow:labs.indexOf('it'), hotCol:labs.indexOf('mat')});
+  ['p2All','p2Words','p2Spot'].forEach((id,i)=>
+    document.getElementById(id).classList.toggle('active', ['all','words','spot'][i]===mode));
+}
+document.getElementById('p2All').addEventListener('click',()=>p2Draw('all'));
+document.getElementById('p2Words').addEventListener('click',()=>p2Draw('words'));
+document.getElementById('p2Spot').addEventListener('click',()=>p2Draw('spot'));
+p2Draw('words');
+
+/* ---------- PART 3 ---------- */
+const p3Grid=document.getElementById('p3Grid'), p3Read=document.getElementById('p3Read'),
+      p3Cap=document.getElementById('p3Cap'), p3HeadsEl=document.getElementById('p3Heads');
+const p3Btns=[];
+for(let h=0;h<12;h++){
+  const b=document.createElement('button'); b.type='button'; b.className='hbtn';
+  b.textContent=`head ${h+1}`; b.addEventListener('click',()=>p3Sel(h));
+  p3HeadsEl.appendChild(b); p3Btns.push(b);
+}
+function p3Sel(h){
+  const m=wordsOnly(D.p2.heads_L5[h]);
+  drawGrid(p3Grid,m,WTK,WTK,{read:p3Read,hotRow:IT});
+  p3Btns.forEach((b,i)=>b.classList.toggle('active',i===h));
+  const row=m[IT], top=row.indexOf(Math.max(...row));
+  const isCoref = h===CH;
+  p3Cap.innerHTML = isCoref
+    ? `<strong style="color:var(--ok)">Found it — head ${h+1}.</strong> The <span class="mono">it</span> row's
+       brightest cell is <span class="mono">mat</span> (${row[MAT].toFixed(2)}), ahead of everything else.
+       This head learned coreference: it hunts for what pronouns refer to. Nobody assigned it that job.`
+    : `Head ${h+1}: the <span class="mono">it</span> row leans hardest on
+       <span class="mono">${WTK[top]}</span> (${row[top].toFixed(2)}); <span class="mono">mat</span> only gets
+       ${row[MAT].toFixed(2)}. This head is doing <em>something</em> — but it isn't tracking the pronoun.`;
+  if(isCoref) p3Btns[h].classList.add('found');
+}
+document.getElementById('p3Reveal').addEventListener('click',()=>{
+  p3Sel(CH); p3Grid.scrollIntoView({block:'nearest',behavior:'smooth'});
+});
+p3Sel(0);
+
+/* ---------- PART 5: causal mask ---------- */
+const MW=['The','cat','sat','on','mat'];
+const p5Mask=document.getElementById('p5Mask'), p5MaskRead=document.getElementById('p5MaskRead');
+let p5Row=2;
+function p5DrawMask(){
+  p5Mask.style.gridTemplateColumns=`92px repeat(${MW.length}, 1fr)`;
+  p5Mask.innerHTML='';
+  p5Mask.appendChild(document.createElement('span'));
+  MW.forEach(w=>{ const d=document.createElement('div'); d.className='hmlab'; d.textContent=w;
+    p5Mask.appendChild(d); });
+  MW.forEach((w,r)=>{
+    const b=document.createElement('button');
+    b.className='mrowbtn'+(r===p5Row?' active':'')+(r!==p5Row?' faded':'');
+    b.textContent=`“${w}” sees →`; b.type='button';
+    b.addEventListener('click',()=>{ p5Row=r; p5DrawMask(); });
+    p5Mask.appendChild(b);
+    MW.forEach((w2,c)=>{
+      const d=document.createElement('div');
+      const can=c<=r;
+      d.className='mcell '+(can?'see':'hide');
+      d.textContent=can?'✓':'✕';
+      d.style.opacity = r===p5Row?'1':'.34';
+      p5Mask.appendChild(d);
+    });
+  });
+  const seen=MW.slice(0,p5Row+1).join(', '), hid=MW.slice(p5Row+1).join(', ');
+  p5MaskRead.textContent = `“${MW[p5Row]}” can see: ${seen}` + (hid?`   ·   blacked out: ${hid}`:'   ·   nothing hidden — it is last');
+}
+p5DrawMask();
+
+/* ---------- PART 5: autoregressive loop ---------- */
+const TR=D.p5.trace, p5Gen=document.getElementById('p5Gen'), p5Cap=document.getElementById('p5Cap');
+let p5S=0;
+function p5DrawGen(){
+  p5Gen.innerHTML = TR.slice(0,p5S+1).map((t,i)=>
+    `<div class="genline"><span class="pct">step ${i+1}</span>&nbsp; ${t.sofar}<span class="new">${t.pick}</span>
+     &nbsp;<span class="pct">← picked at ${(t.p*100).toFixed(1)}%</span></div>`).join('');
+  p5Cap.textContent = p5S===0
+    ? 'The prompt goes in; the model writes exactly one word.'
+    : p5S<TR.length-1
+      ? 'Its own output is fed back in — that longer string is the new prompt.'
+      : 'Notice it start repeating itself. That drift is what scale fixes.';
+  document.getElementById('p5Back').disabled = p5S===0;
+  document.getElementById('p5Next').textContent = p5S<TR.length-1 ? 'Write the next word ▸' : 'Start over ↺';
+}
+document.getElementById('p5Next').addEventListener('click',()=>{
+  p5S = p5S<TR.length-1 ? p5S+1 : 0; p5DrawGen(); });
+document.getElementById('p5Back').addEventListener('click',()=>{ if(p5S>0){p5S--;p5DrawGen();} });
+p5DrawGen();
+
+/* ---------- PART 5: probability bars ---------- */
+const bars=document.getElementById('p5Bars'), mx=D.p5.top[0].p;
+bars.innerHTML = D.p5.top.map(t=>`
+  <div class="bar"><span class="tk">${t.tok.trim()}</span>
+    <span class="track"><span class="fill" style="width:${(t.p/mx*100).toFixed(1)}%"></span></span>
+    <span class="pv">${(t.p*100).toFixed(1)}%</span></div>`).join('');
+document.getElementById('p5BarCap').innerHTML =
+  `…and <strong>${(D.p5.vocab-8).toLocaleString()}</strong> more tokens sharing the remaining
+   <strong>${(D.p5.rest_mass*100).toFixed(0)}%</strong>.`;
+
+/* ---------- PART 6 ---------- */
+document.getElementById('p6Art').textContent=D.p6.article;
+document.getElementById('p6Btn').addEventListener('click',()=>{
+  document.getElementById('p6Sum').textContent=D.p6.summary;
+  document.getElementById('p6Out').classList.add('shown');
+});
+</script>

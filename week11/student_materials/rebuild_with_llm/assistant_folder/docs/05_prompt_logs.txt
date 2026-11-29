@@ -1,0 +1,1 @@
+Prompt logs. Prompts and responses sent to internal assistants are kept for 90 days, then deleted automatically. A manager cannot read an employee's prompt logs without a ticket approved by Legal.

@@ -87,6 +87,10 @@ The homework arc: ~30 minutes — rebuild the pipeline on a fresh dataset (Auto 
 
 **Reference visuals** — [student_materials/residual_plots/](student_materials/residual_plots/) — good/funnel/curve residual plot images used in Segments 4 and 6c
 
+**Rebuild with an LLM** — [student_materials/rebuild_with_llm/](student_materials/rebuild_with_llm/) ([README](student_materials/rebuild_with_llm/README.md)) — homework, not taught in class (60–75 min)
+
+At work you'll often ask an AI assistant to write ML code for you. In this homework you direct an assistant of your choice to rebuild this week's pipeline: a house-value model for Bayline Realty, a fictional brokerage. You check every stage of its work yourself and record what you found. Read [Rebuild_With_An_LLM_Guide.md](student_materials/rebuild_with_llm/Rebuild_With_An_LLM_Guide.md) first (~20 minutes, once for the whole course): it explains the method used every week and what AI "hallucinations" are. Then open [week1_rebuild_with_llm.ipynb](student_materials/rebuild_with_llm/week1_rebuild_with_llm.ipynb). Give your assistant **only** the files in `assistant_folder/`, copied into a new, empty folder.
+
 ## Where This Week Fits
 
 - **Builds on:** The data-science prerequisite course — segments explicitly connect back to students' prior exposure to Q-Q plots and coefficient outputs (DS Weeks 1B and 5)

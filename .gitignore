@@ -18,3 +18,6 @@ week10/**/distilbert_imdb/
 # Hugging Face / Keras training output dirs
 **/results/
 **/logs/
+
+# Local trial-run notes (internal; this repo is public)
+docs/trial-run/

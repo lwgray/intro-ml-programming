@@ -50,7 +50,7 @@ Complete after the live session AND your final POC project.
 
 | Skill | Done? |
 |---|---|
-| Loaded a small LLM locally (Phi-3-mini or Qwen2.5-0.5B) | ☐ |
+| Loaded a small LLM locally (Phi-3-mini or SmolLM2-1.7B) | ☐ |
 | Wrote a generation function with proper parameters | ☐ |
 | Used at least 3 prompting patterns | ☐ |
 | Generated images with Stable Diffusion | ☐ |
@@ -205,7 +205,7 @@ You came in 11 weeks ago. You're leaving knowing how to:
 
 That's the full arc of modern ML. **Be proud of completing it.** Then go build things.
 
-See you in Week 12 for the Copilot Workshop.
+Thank you for a great course. Go build things.
 
 ---
 

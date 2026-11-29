@@ -18,14 +18,14 @@ from transformers import AutoTokenizer, AutoModelForCausalLM
 
 # GPU, Apple Silicon (MPS), or CPU — no code changes needed
 DEVICE = 'cuda' if torch.cuda.is_available() else ('mps' if torch.backends.mps.is_available() else 'cpu')
-MODEL = 'microsoft/Phi-3-mini-4k-instruct'  # or 'Qwen/Qwen2.5-0.5B-Instruct'
+MODEL = 'HuggingFaceTB/SmolLM2-1.7B-Instruct'  # class default; optional upgrade: 'microsoft/Phi-3-mini-4k-instruct'
 
 tokenizer = AutoTokenizer.from_pretrained(MODEL)
 model = AutoModelForCausalLM.from_pretrained(
     MODEL,
     dtype=torch.float16 if DEVICE in ('cuda', 'mps') else torch.float32,  # v5: 'dtype' (was 'torch_dtype')
     device_map='auto' if DEVICE == 'cuda' else None,
-    # No trust_remote_code: transformers v5 has native Phi-3/Qwen support; the models'
+    # No trust_remote_code: transformers v5 has native Phi-3/SmolLM2 support; the models'
     # old bundled code crashes on v5 (KeyError: 'type' in rope init).
 )
 if DEVICE != 'cuda':   # cuda placed by device_map='auto'; mps/cpu need an explicit move
@@ -228,7 +228,7 @@ from transformers import pipeline
 
 sentiment = pipeline('sentiment-analysis')
 ner = pipeline('ner', aggregation_strategy='simple')
-# llm: load Phi-3 as above
+# llm: load SmolLM2 as above
 
 def process_email(email_text):
     mood = sentiment(email_text)[0]
@@ -258,7 +258,7 @@ def process_email(email_text):
 | Generation never stops | EOS token not handled | Set `pad_token_id=tokenizer.eos_token_id`, set `max_new_tokens` |
 | Output incoherent | Temperature too high | Drop to 0.3-0.5 |
 | Output boring/repetitive | Temperature too low | Raise to 0.5-0.7 |
-| `KeyError: 'type'` loading Phi-3 | `trust_remote_code=True` pulls stale code | **Remove** `trust_remote_code` — v5 has native Phi-3/Qwen support |
+| `KeyError: 'type'` loading Phi-3 | `trust_remote_code=True` pulls stale code | **Remove** `trust_remote_code` — v5 has native Phi-3/SmolLM2 support |
 | `AttributeError` / `.shape` in `generate` | v5 `apply_chat_template` returns a BatchEncoding | Use `return_dict=True` + `generate(**inputs)` |
 | `Placeholder storage … MPS` | inputs on CPU, model on MPS | Put both on `DEVICE`; detect `mps` in `DEVICE` |
 | Black image from SD on MPS | fp16 SD unstable on MPS | Use `torch_dtype=torch.float32` on MPS/CPU |

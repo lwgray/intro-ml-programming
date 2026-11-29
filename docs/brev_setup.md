@@ -17,7 +17,7 @@ are defined by the multi-target [`brev/images/dockerfile`](../brev/images/docker
 | `intro-ml-part2` | 6–7 | CPU + torch-cpu + Keras 3 | MNIST, Fashion-MNIST, CIFAR-10 (Keras cache) |
 | `intro-ml-vision` | 8–9 | CUDA + torch + Keras 3 + transformers | Keras datasets; MobileNetV2/ResNet50/EfficientNetB0/Xception weights; CLIP; Bingsu/Cat_and_Dog. (The `flowers/` subset ships in the repo itself.) |
 | `intro-ml-transformers` | 10 | CUDA + torch + transformers + datasets | DistilBERT (+SQuAD), GPT-2, T5-small, pipeline defaults; AG News, IMDB |
-| `intro-ml-genai` | 11 | CUDA + torch + transformers + diffusers | Phi-3-mini-4k-instruct, Qwen2.5-0.5B-Instruct, Stable Diffusion 1.5 (`sd-legacy`), sentiment DistilBERT |
+| `intro-ml-genai` | 11 | CUDA + torch + transformers + diffusers | SmolLM2-1.7B-Instruct (the class model), Phi-3-mini-4k-instruct (optional contrast), Stable Diffusion 1.5 (`sd-legacy`), sentiment / NER / zero-shot pipeline defaults |
 
 Caches are wired image-wide via `SCIKIT_LEARN_DATA`, `SEABORN_DATA`,
 `KERAS_HOME`, and `HF_HOME` (all under `/opt/caches`), so notebooks need no

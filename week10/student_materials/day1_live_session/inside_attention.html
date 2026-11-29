@@ -1,0 +1,1667 @@
+<title>Inside Attention — Segment 3 Companion</title>
+<style>
+  /* ============ tokens ============ */
+  :root {
+    --ground: #F5F7F6;
+    --surface: #FFFFFF;
+    --surface-2: #EDF1F0;
+    --ink: #182220;
+    --ink-2: #5A6663;
+    --ink-3: #8B9693;
+    --line: rgba(24, 34, 32, 0.14);
+    --accent: #1F7A86;          /* viridis midpoint family */
+    --accent-ink: #FFFFFF;
+    --accent-soft: rgba(31, 122, 134, 0.10);
+    --cell-empty: #ECEFEE;
+    --shadow: 0 1px 2px rgba(24,34,32,.05), 0 4px 14px rgba(24,34,32,.06);
+    /* Q/K/V marker colors — first used in Part 2 (the wish / name tag / backpack) */
+    --q: #BC5215;
+    --k: #4A5FC1;
+    --v: #A64CA6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #0F1614;
+      --surface: #17201D;
+      --surface-2: #1D2724;
+      --ink: #E8EDEB;
+      --ink-2: #9AA6A2;
+      --ink-3: #6C7773;
+      --line: rgba(232, 237, 235, 0.14);
+      --accent: #5FC6D1;
+      --accent-ink: #0F1614;
+      --accent-soft: rgba(95, 198, 209, 0.12);
+      --cell-empty: #222D29;
+      --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+      --q: #F09A5C;
+      --k: #93A2F0;
+      --v: #D98BD9;
+    }
+  }
+  :root[data-theme="light"] {
+    --ground: #F5F7F6; --surface: #FFFFFF; --surface-2: #EDF1F0;
+    --ink: #182220; --ink-2: #5A6663; --ink-3: #8B9693;
+    --line: rgba(24, 34, 32, 0.14);
+    --accent: #1F7A86; --accent-ink: #FFFFFF;
+    --accent-soft: rgba(31, 122, 134, 0.10);
+    --cell-empty: #ECEFEE;
+    --shadow: 0 1px 2px rgba(24,34,32,.05), 0 4px 14px rgba(24,34,32,.06);
+    --q: #BC5215; --k: #4A5FC1; --v: #A64CA6;
+  }
+  :root[data-theme="dark"] {
+    --ground: #0F1614; --surface: #17201D; --surface-2: #1D2724;
+    --ink: #E8EDEB; --ink-2: #9AA6A2; --ink-3: #6C7773;
+    --line: rgba(232, 237, 235, 0.14);
+    --accent: #5FC6D1; --accent-ink: #0F1614;
+    --accent-soft: rgba(95, 198, 209, 0.12);
+    --cell-empty: #222D29;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 4px 16px rgba(0,0,0,.25);
+    --q: #F09A5C; --k: #93A2F0; --v: #D98BD9;
+  }
+
+  /* ============ base ============ */
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--ground);
+    background-image: radial-gradient(color-mix(in srgb, var(--ink) 5%, transparent) 1px, transparent 1px);
+    background-size: 26px 26px;
+    color: var(--ink);
+    font-family: Seravek, "Gill Sans Nova", Ubuntu, Calibri, "Segoe UI", "DejaVu Sans", source-sans-pro, sans-serif;
+    font-size: 16.5px;
+    line-height: 1.6;
+  }
+  .mono {
+    font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+  }
+  main { max-width: 900px; margin: 0 auto; padding: 48px 20px 80px; }
+  p { max-width: 65ch; }
+  a { color: var(--accent); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+
+  /* ============ header ============ */
+  .eyebrow {
+    font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+    font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--ink-2); margin: 0 0 10px;
+  }
+  .eyebrow b { color: var(--accent); font-weight: 700; }
+  h1 {
+    font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+    font-size: clamp(26px, 4.6vw, 38px);
+    font-weight: 700; letter-spacing: -0.02em; line-height: 1.15;
+    margin: 0 0 14px; text-wrap: balance;
+  }
+  .lede { color: var(--ink-2); font-size: 17.5px; margin: 0 0 8px; }
+
+  /* ============ the interactive card ============ */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    padding: clamp(18px, 4vw, 32px);
+    margin: 28px 0;
+  }
+  .card h2 {
+    font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+    font-size: 12.5px; letter-spacing: 0.13em; text-transform: uppercase;
+    font-weight: 700; color: var(--ink-2);
+    margin: 0 0 16px;
+  }
+  .card h2 .num { color: var(--accent); }
+
+  /* --- sentence chips --- */
+  .tokens {
+    display: flex; flex-wrap: wrap; gap: 14px 12px;
+    justify-content: center; align-items: flex-start;
+    margin: 8px 0 4px;
+  }
+  .tok-col { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 96px; }
+  .chip {
+    font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+    font-size: clamp(16px, 2.6vw, 21px); font-weight: 600;
+    background: var(--surface-2);
+    border: 1.5px solid var(--line);
+    border-radius: 9px;
+    padding: 9px 16px;
+    line-height: 1.2;
+  }
+  .chip.blank {
+    border: 1.5px dashed var(--accent);
+    color: var(--accent);
+    background: var(--accent-soft);
+    animation: pulse 2.2s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 0 var(--accent-soft); }
+    50%      { box-shadow: 0 0 0 7px var(--accent-soft); }
+  }
+  .tok-col input[type="range"] {
+    width: 96px; accent-color: var(--accent); cursor: pointer; margin: 0;
+  }
+  .tok-val {
+    font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 13.5px; color: var(--ink-2); min-height: 1.3em;
+  }
+  .tok-hint { font-size: 12.5px; color: var(--ink-3); font-style: italic; }
+
+  /* --- budget --- */
+  .budget {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px;
+    background: var(--surface-2);
+    border-radius: 10px;
+    padding: 14px 18px;
+    margin: 22px 0 18px;
+  }
+  .budget-label {
+    font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 14px; font-weight: 600; white-space: nowrap;
+  }
+  .budget-bar {
+    flex: 1; min-width: 140px; height: 10px;
+    background: color-mix(in srgb, var(--ink) 10%, transparent);
+    border-radius: 5px; overflow: hidden;
+  }
+  .budget-fill {
+    height: 100%; width: 100%;
+    background: var(--accent);
+    border-radius: 5px;
+    transition: width 0.15s ease;
+  }
+  .budget-note { font-size: 13.5px; color: var(--ink-2); width: 100%; margin: 0; }
+
+  /* --- buttons --- */
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 4px 0 8px; }
+  button {
+    font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+    font-size: 14px; font-weight: 700;
+    border-radius: 9px; padding: 10px 18px;
+    cursor: pointer; border: 1.5px solid transparent;
+    transition: transform 0.08s ease, opacity 0.15s ease;
+  }
+  button:active { transform: translateY(1px); }
+  .btn-primary { background: var(--accent); color: var(--accent-ink); }
+  .btn-primary:disabled {
+    background: color-mix(in srgb, var(--ink) 14%, transparent);
+    color: var(--ink-3); cursor: not-allowed;
+  }
+  .btn-ghost { background: transparent; color: var(--accent); border-color: var(--accent); }
+  .btn-ghost:disabled { color: var(--ink-3); border-color: var(--line); cursor: not-allowed; }
+
+  /* --- legend --- */
+  .legend { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 26px 0 10px; }
+  .legend-ramp {
+    width: 190px; height: 10px; border-radius: 5px;
+    background: linear-gradient(to right,
+      #440154, #482878, #3e4989, #31688e, #26828e, #1f9e89, #35b779, #6ece58, #fde725);
+  }
+  .legend-ticks {
+    display: flex; justify-content: space-between; width: 190px;
+    font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+    font-size: 11px; color: var(--ink-3);
+  }
+  .legend-cap { font-size: 13px; color: var(--ink-2); }
+
+  /* --- attention rows --- */
+  .rowlabel {
+    font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+    font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase;
+    font-weight: 700; color: var(--ink-2);
+    margin: 20px 0 8px;
+  }
+  .rowlabel .tag {
+    color: var(--accent);
+  }
+  .attn-row { display: flex; gap: 2px; }
+  .cellcol { flex: 1; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .cell {
+    height: 46px;
+    background: var(--cell-empty);
+    transition: background-color 0.2s ease;
+  }
+  .cellcol:first-child .cell { border-radius: 7px 0 0 7px; }
+  .cellcol:last-child .cell  { border-radius: 0 7px 7px 0; }
+  .cellmeta {
+    font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 12.5px; color: var(--ink-2);
+    text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .cellmeta b { color: var(--ink); font-weight: 600; }
+
+  /* --- reveal --- */
+  #reveal { display: none; }
+  #reveal.open { display: block; animation: rise 0.45s ease; }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: none; }
+  }
+  .compare-note {
+    border-left: 3px solid var(--accent);
+    background: var(--accent-soft);
+    border-radius: 0 10px 10px 0;
+    padding: 14px 18px;
+    margin: 22px 0 0;
+  }
+  .compare-note p { margin: 0 0 10px; font-size: 15.5px; }
+  .compare-note p:last-child { margin-bottom: 0; }
+
+  .landing {
+    margin: 26px 0 0;
+    padding: 18px 20px;
+    background: var(--surface-2);
+    border-radius: 10px;
+    font-size: 16.5px;
+  }
+  .landing p { margin: 0 0 10px; }
+  .landing p:last-child { margin-bottom: 0; }
+  .landing .keeper { font-weight: 700; }
+  .landing .thread { color: var(--ink-2); font-size: 15px; }
+
+  /* --- meet the model --- */
+  .meet {
+    background: var(--surface-2);
+    border-radius: 10px;
+    padding: 14px 18px;
+    margin: 22px 0 2px;
+    font-size: 15px;
+  }
+  .meet p { margin: 0; }
+
+  /* --- part 1.5: predict-then-open --- */
+  .halfnote { color: var(--ink-2); font-size: 15px; margin-top: -6px; }
+  details.qa {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    margin: 14px 0 0;
+    padding: 0;
+    font-size: 15.5px;
+    color: var(--ink);
+    background: var(--surface-2);
+  }
+  details.qa summary {
+    padding: 13px 16px;
+    font-size: 14px;
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px;
+  }
+  details.qa summary .hint {
+    margin-left: auto; font-weight: 400;
+    font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--ink-3);
+    font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+  }
+  details.qa[open] summary { border-bottom: 1px solid var(--line); }
+  .qa-body { padding: 6px 16px 16px; }
+  .qa-body p { margin: 10px 0 0; }
+
+  .tokid-row { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 2px; }
+  .tokid { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .tokid .chip { font-size: 15px; padding: 6px 12px; background: var(--surface); }
+  .tokid .chip.special { border-style: dotted; color: var(--ink-2); }
+  .idtag {
+    font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+    font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums;
+  }
+
+  .vector-line {
+    font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+    font-size: 13.5px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin: 12px 0 0;
+    overflow-x: auto; white-space: nowrap;
+  }
+
+  .space {
+    position: relative; height: 190px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    margin: 12px 0 0;
+    overflow: hidden;
+  }
+  .space .halo {
+    position: absolute; border-radius: 50%;
+    background: var(--accent-soft);
+    width: 140px; height: 92px;
+  }
+  .space .pt {
+    position: absolute; transform: translate(-50%, -50%);
+    font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+    font-size: 12.5px; color: var(--ink-2); white-space: nowrap;
+  }
+  .space-cap {
+    position: absolute; right: 12px; bottom: 8px;
+    font-size: 11px; font-style: italic; color: var(--ink-3);
+  }
+
+  /* --- footnote --- */
+  details {
+    margin: 26px 0 0;
+    font-size: 14px; color: var(--ink-2);
+    border-top: 1px solid var(--line);
+    padding-top: 14px;
+  }
+  summary {
+    cursor: pointer; font-weight: 600; color: var(--ink);
+    font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+    font-size: 13px;
+  }
+  details p { margin: 10px 0 0; }
+  details .vals { font-variant-numeric: tabular-nums; }
+
+  /* --- part 2: the room --- */
+  .legend3 {
+    display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: baseline;
+    margin: 0 0 18px; font-size: 13.5px;
+  }
+  .l3 { font-weight: 700; }
+  .l3-q { color: var(--q); }
+  .l3-k { color: var(--k); }
+  .l3-v { color: var(--v); }
+  .l3-cap { color: var(--ink-3); font-size: 12.5px; font-style: italic; }
+
+  .s-item { display: none; }
+  .s-item.shown { display: block; animation: rise 0.35s ease; }
+
+  .wish-banner {
+    border: 1.5px solid var(--q);
+    background: color-mix(in srgb, var(--q) 8%, transparent);
+    border-radius: 10px; padding: 12px 16px; margin: 0 0 16px;
+    font-size: 15px;
+  }
+  .wish-banner b { color: var(--q); }
+
+  .room {
+    display: flex; flex-wrap: wrap; gap: 14px 10px;
+    justify-content: center; align-items: flex-start;
+    margin: 6px 0 4px;
+  }
+  .person {
+    display: flex; flex-direction: column; align-items: center; gap: 7px;
+    width: 122px; text-align: center;
+  }
+  .person .chip.shopping {
+    border-color: var(--q);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--q) 22%, transparent);
+  }
+  .chip.quiet { animation: none; opacity: 0.5; }
+  .ptag {
+    font-size: 12px; line-height: 1.35;
+    border: 1.5px dashed var(--k); color: var(--ink-2);
+    border-radius: 8px; padding: 5px 8px;
+    background: var(--surface-2);
+  }
+  .pgrade {
+    font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 12.5px; color: var(--ink);
+  }
+  .pgrade em { color: var(--ink-3); font-style: normal; }
+  .pnote { font-size: 11.5px; color: var(--ink-3); font-style: italic; line-height: 1.35; }
+
+  .bag {
+    border: 1.5px solid var(--v);
+    background: color-mix(in srgb, var(--v) 8%, transparent);
+    border-radius: 10px; padding: 12px 16px; margin: 16px 0 0;
+    font-size: 15px;
+  }
+  .bag b { color: var(--v); }
+
+  .stepper {
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    margin: 18px 0 0;
+  }
+  .stepcap {
+    flex: 1; min-width: 200px;
+    font-size: 13px; color: var(--ink-2); text-align: center;
+  }
+  .rhyme { font-size: 13.5px; color: var(--ink-2); font-style: italic; margin: 8px 0 0; }
+
+  /* --- part 3: the arithmetic --- */
+  .dotmachine { display: flex; flex-direction: column; gap: 12px; margin: 8px 0 6px; }
+  .slotrow { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+  .slothead { font-size: 12.5px; font-weight: 700; width: 116px; line-height: 1.3; }
+  .slotrow.q .slothead { color: var(--q); }
+  .slotrow.k .slothead { color: var(--k); }
+  .slot { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .slot .lab {
+    font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+    font-size: 10px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-3);
+  }
+  .slot .num {
+    font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+    font-size: 16px; font-weight: 700;
+    border: 1.5px solid var(--line); border-radius: 7px;
+    padding: 6px 13px; min-width: 46px; text-align: center;
+    background: var(--surface-2);
+  }
+  .slotrow.q .num { border-color: var(--q); }
+  .slotrow.k .num { border-color: var(--k); }
+  .kpick {
+    display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+    font-size: 13.5px; color: var(--ink-2);
+  }
+  .kbtn {
+    font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+    font-size: 13px; font-weight: 700; padding: 6px 13px;
+    border-radius: 8px; border: 1.5px solid var(--k);
+    background: transparent; color: var(--k); cursor: pointer;
+  }
+  .kbtn.active { background: var(--k); color: var(--ground); }
+  .work {
+    font-size: 15px; padding: 10px 14px;
+    background: var(--surface-2); border-radius: 8px;
+  }
+  .work b { font-size: 17px; }
+  .p3grades {
+    display: flex; flex-direction: column; gap: 5px;
+    font-size: 13.5px; padding: 12px 14px;
+    background: var(--surface-2); border-radius: 8px;
+  }
+  .p3grades .row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .p3grades .tk { width: 44px; font-weight: 700; }
+  .smallnote { font-size: 12px; color: var(--ink-3); margin: 8px 0 0; }
+  .outself {
+    border: 1.5px solid var(--accent);
+    background: var(--accent-soft);
+    border-radius: 10px; padding: 12px 16px; margin: 16px 0 0;
+    font-size: 15px;
+  }
+  .outself b { color: var(--accent); }
+
+  /* --- part 4: the search engine --- */
+  .viewtoggle { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 18px; }
+  .vbtn {
+    font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+    font-size: 12.5px; font-weight: 700; padding: 7px 14px;
+    border-radius: 8px; border: 1.5px solid var(--accent);
+    background: transparent; color: var(--accent); cursor: pointer;
+  }
+  .vbtn.active { background: var(--accent); color: var(--accent-ink); }
+  #part-4 .lbl-room { display: none; }
+  #part-4.room-view .lbl-room { display: inline; }
+  #part-4.room-view .lbl-se { display: none; }
+
+  .searchbox {
+    display: flex; align-items: center; gap: 10px;
+    border: 1.5px solid var(--q);
+    border-radius: 24px;
+    padding: 10px 18px;
+    background: var(--surface-2);
+    font-size: 15px;
+  }
+  .qlabel {
+    font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+    font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--q); margin: 6px 0 16px; padding-left: 18px;
+  }
+  .p4results { display: flex; flex-direction: column; gap: 14px; }
+  .p4result { display: flex; gap: 12px; align-items: flex-start; }
+  .p4result .rank {
+    font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+    font-size: 12.5px; font-weight: 700; color: var(--ink-3);
+    padding-top: 2px; min-width: 2em;
+  }
+  .p4result .rbody { flex: 1; min-width: 0; }
+  .p4result .rtitle { font-size: 15.5px; color: var(--k); text-decoration: underline; text-underline-offset: 3px; }
+  .p4result .rtitle b { font-weight: 700; }
+  .relbarwrap {
+    height: 9px; border-radius: 5px; margin: 6px 0 4px;
+    background: color-mix(in srgb, var(--ink) 8%, transparent);
+    overflow: hidden; max-width: 420px;
+  }
+  .relbar { height: 100%; border-radius: 5px; }
+  .p4result .rmeta {
+    font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 12.5px; color: var(--ink-2);
+  }
+  .p4map {
+    display: flex; flex-direction: column; gap: 6px;
+    background: var(--surface-2); border-radius: 10px;
+    padding: 14px 18px; margin: 22px 0 0;
+    font-size: 14.5px;
+  }
+  .p4map .mrow { display: flex; gap: 12px; flex-wrap: wrap; align-items: baseline; }
+  .p4map .ml { min-width: 200px; }
+  .p4map .marr { color: var(--ink-3); }
+  .p4map .mr { font-weight: 700; }
+  .rankchips { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 12px 0 4px; }
+  .rankchips .chip { font-size: 14px; padding: 6px 12px; }
+  .rankchips .chip.hi { border-color: var(--k); color: var(--k); background: var(--surface); }
+  .rankchips .chip.lo { opacity: 0.45; }
+
+  /* --- part 5: self vs cross --- */
+  .tworooms {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 18px;
+    margin: 6px 0 4px;
+  }
+  @media (max-width: 640px) { .tworooms { grid-template-columns: 1fr; } }
+  .flavor { display: flex; flex-direction: column; gap: 10px; }
+  .roombox {
+    border: 1.5px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface-2);
+    padding: 12px 14px;
+    font-size: 14px;
+  }
+  .roombox .mono { font-size: 13.5px; }
+  .roomtag {
+    font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+    font-size: 10.5px; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--ink-3); display: block; margin-bottom: 4px;
+  }
+  .flowline {
+    font-size: 13px; color: var(--ink-2);
+    padding: 2px 14px;
+  }
+  .flowline b.qq { color: var(--q); }
+  .flowline b.kk { color: var(--k); }
+  .flowline b.vv { color: var(--v); }
+  .whotable { width: 100%; border-collapse: collapse; margin: 18px 0 0; font-size: 14px; }
+  .whotable th, .whotable td {
+    text-align: left; padding: 8px 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .whotable th {
+    font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+    font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--ink-2);
+  }
+  .whotable th.q { color: var(--q); }
+  .whotable th.k { color: var(--k); }
+  .whotable th.v { color: var(--v); }
+  .whotable td:first-child { font-weight: 700; }
+
+  /* --- part 6: multi-head --- */
+  .headtabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 16px; }
+  .htbtn {
+    font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+    font-size: 12.5px; font-weight: 700; padding: 7px 13px;
+    border-radius: 8px; border: 1.5px solid var(--line);
+    background: transparent; color: var(--ink-2); cursor: pointer;
+  }
+  .htbtn.active { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+  .htbtn.avg { border-style: dashed; }
+  .headcap { font-size: 14px; color: var(--ink-2); margin: 10px 0 0; min-height: 2.6em; }
+
+  /* --- part 7: positional encoding --- */
+  .p7rows {
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+    margin: 14px 0 16px;
+  }
+  .p7sent { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .eqmark {
+    font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+    font-size: 28px; font-weight: 700; color: var(--ink-3);
+    transition: color 0.2s ease;
+  }
+  #part-7.labeled .eqmark { color: var(--q); }
+  .posbadge {
+    display: none; font-size: 11px; font-weight: 700;
+    color: var(--accent); margin-left: 5px;
+    font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+  }
+  #part-7.labeled .posbadge { display: inline; }
+
+  /* --- part 8: the heatmap --- */
+  .hmctl { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 14px; }
+  .hmctl .lay {
+    font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+    font-size: 13px; font-weight: 700; min-width: 6em;
+  }
+  .hmctl input[type="range"] { width: 130px; accent-color: var(--accent); }
+  .scalenote {
+    font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+    font-size: 11.5px; color: var(--ink-3);
+  }
+  .hmwrap { overflow-x: auto; padding-bottom: 4px; }
+  .hm { display: grid; gap: 2px; max-width: 620px; }
+  .hmlab {
+    font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+    font-size: 11px; color: var(--ink-2);
+    display: flex; align-items: center; justify-content: center;
+    min-height: 30px; text-align: center;
+  }
+  .hmlab.rowl { justify-content: flex-end; padding-right: 6px; }
+  .hmcell {
+    aspect-ratio: 1; min-width: 34px; border-radius: 2px; cursor: crosshair;
+    display: flex; align-items: center; justify-content: center;
+    font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 11px; font-weight: 600;
+  }
+  .hmcell.rowmax { outline: 2.5px solid var(--ink); outline-offset: -2.5px; }
+  .hmcell:hover, .hmcell:focus-visible { outline: 2px dashed var(--ink); outline-offset: -1px; }
+  .readout {
+    font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 13px; color: var(--ink);
+    background: var(--surface-2); border-radius: 8px;
+    padding: 9px 14px; margin: 12px 0 0; min-height: 1.4em;
+  }
+
+  /* ============ roadmap ============ */
+  .roadmap { margin-top: 44px; }
+  .roadmap h2 {
+    font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+    font-size: 13px; letter-spacing: 0.13em; text-transform: uppercase;
+    color: var(--ink-2); margin: 0 0 14px;
+  }
+  .roadmap ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .roadmap li {
+    display: flex; gap: 14px; align-items: baseline;
+    padding: 9px 14px; border-radius: 9px;
+    font-size: 15px; color: var(--ink-3);
+  }
+  .roadmap li .n {
+    font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+    font-size: 12.5px; font-weight: 700; min-width: 1.6em;
+  }
+  .roadmap li.here {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    color: var(--ink);
+    box-shadow: var(--shadow);
+  }
+  .roadmap li.here .n { color: var(--accent); }
+  .roadmap li .soon {
+    margin-left: auto;
+    font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+    font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase;
+  }
+  .roadmap li.here .soon { color: var(--accent); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .chip.blank { animation: none; }
+    #reveal.open { animation: none; }
+    .s-item.shown { animation: none; }
+    .budget-fill, .cell { transition: none; }
+  }
+</style>
+
+<main>
+  <header>
+    <p class="eyebrow">Inside Attention — a Segment 3 companion · <b>Parts 1–8 · complete</b></p>
+    <h1>Which earlier words matter?</h1>
+    <p class="lede">A language model is reading the sentence below and must guess the next word.
+    To guess well, it looks back at the five earlier words — but not all of them equally.</p>
+    <p class="lede">Before any math: <strong>you</strong> make the call.</p>
+  </header>
+
+  <section class="card" id="part-1" aria-label="Part 1 interactive: spend your attention">
+    <h2><span class="num">01</span> · Spend your attention</h2>
+
+    <div class="tokens" id="tokens">
+      <!-- five earlier-word columns are built by JS; the blank chip is static -->
+      <div class="tok-col" aria-hidden="true">
+        <span class="chip blank">[ ??? ]</span>
+        <span class="tok-val"></span>
+        <span class="tok-hint">the next word</span>
+      </div>
+    </div>
+
+    <div class="budget">
+      <span class="budget-label" id="budgetLabel" aria-live="polite">Attention remaining: 1.00</span>
+      <div class="budget-bar" aria-hidden="true"><div class="budget-fill" id="budgetFill"></div></div>
+      <p class="budget-note">You have exactly <span class="mono">1.00</span> to divide among the five earlier
+      words — more on a word means <em>“I’m leaning on this one to guess the blank.”</em>
+      You must spend all of it: attention always spends its whole budget.</p>
+    </div>
+
+    <div class="actions">
+      <button class="btn-ghost" id="evenBtn" type="button">Split evenly</button>
+      <button class="btn-primary" id="lockBtn" type="button" disabled>Spend all 1.00 to lock in</button>
+      <button class="btn-ghost" id="resetBtn" type="button" hidden>Try again</button>
+    </div>
+
+    <div class="legend">
+      <div>
+        <div class="legend-ramp" aria-hidden="true"></div>
+        <div class="legend-ticks" aria-hidden="true"><span>0.0</span><span>0.5</span><span>1.0</span></div>
+      </div>
+      <span class="legend-cap">brightness = relevance · the same scale the real heatmap uses in Part 8</span>
+    </div>
+
+    <p class="rowlabel">Your row — what <span class="tag">[ ??? ]</span> looks at</p>
+    <div class="attn-row" id="yourRow" role="img" aria-label="Your attention weights, one cell per earlier word"></div>
+
+    <div id="reveal">
+      <div class="meet">
+        <p><strong>Before the reveal — quick hello to DistilBERT.</strong> It’s a small transformer: a real,
+        already-trained model of exactly the kind today is about. Reading millions of sentences taught it its own
+        relevance scores — think of it as a fast way to <em>calculate</em> relevance instead of assigning it by
+        hand, the way you just did. <em>How</em> it calculates them is the rest of this page. And you’ll see plenty
+        more of DistilBERT today — after the break, you’ll retrain it yourself.</p>
+      </div>
+
+      <p class="rowlabel">DistilBERT’s row — same position · <span class="tag">real model, real weights</span></p>
+      <div class="attn-row" id="modelRow" role="img" aria-label="DistilBERT's attention weights for the same position"></div>
+
+      <div class="compare-note" aria-live="polite">
+        <p id="dynamicCompare"></p>
+        <p>That’s not a bug. <span class="mono">the&nbsp;___</span> all but guarantees a noun comes next — so the
+        little article is enormously useful <em>for predicting</em>, even though it barely means anything on its
+        own. <strong>Relevance for prediction is not the same thing as importance to a human reader.</strong>
+        Hold that thought — it’s the seed of Part&nbsp;2.</p>
+        <p>And check the sums: both rows spend exactly <span class="mono">1.00</span>, and nothing in the model’s
+        row is exactly zero — it hedges everywhere. In Part&nbsp;3 you’ll meet the machine that enforces this
+        budget. It’s called <em>softmax</em>, and you now already know what it does.</p>
+      </div>
+
+      <div class="landing">
+        <p><strong>You just did attention in your head.</strong> You scanned the earlier words and gave each one a
+        relevance score for the current prediction.</p>
+        <p class="keeper">Attention is exactly that — a learned relevance score for every earlier position,
+        computed fresh for every token.</p>
+        <p class="thread">Keep your row. It’s one row of a bigger picture — the full thing, computed live by a real
+        model, is waiting in Part&nbsp;8. The parts in between are just: <em>how does the network come up with
+        these scores?</em></p>
+      </div>
+
+      <details>
+        <summary>Where the model’s numbers come from</summary>
+        <p><span class="mono">distilbert-base-uncased</span> read <span class="mono">“The cat sat on the [MASK]”</span>.
+        We took the attention weights from the last layer, averaged its 12 heads, and read the row for the
+        <span class="mono">[MASK]</span> position — the same recipe as the live heatmap demo in Part&nbsp;8.</p>
+        <p>One honest wrinkle: in the raw row, the special bookkeeping tokens soaked up most of the weight —
+        <span class="mono">[SEP]</span> alone took <span class="mono">0.73</span> (a so-called <em>attention sink</em>;
+        Part&nbsp;8 comes back to this). We set the special tokens aside and renormalized the five word-weights to
+        sum to 1. Exact values: <span class="vals mono">the&nbsp;.096 · cat&nbsp;.199 · sat&nbsp;.149 ·
+        on&nbsp;.216 · the&nbsp;.340</span> (displayed values are rounded).</p>
+      </details>
+    </div>
+  </section>
+
+  <section class="card" id="part-1-5" aria-label="Part 1.5: where the vectors come from">
+    <h2><span class="num">01.5</span> · Where the vectors come from</h2>
+    <p class="halfnote">A 90-second refresher of your pre-class primer, <em>From Words to Vectors</em> —
+    because Part&nbsp;2 opens on “the input embedding,” and you’ve already met it.</p>
+
+    <p>Weeks 8–9 were images, and an image is <em>already numbers</em> — every pixel a value 0–255. Text isn’t.
+    Two small steps turn <span class="mono">“The cat sat”</span> into something a network can do math on.
+    <strong>Predict each answer before you open it.</strong></p>
+
+    <details class="qa">
+      <summary>Step 1 — how did the text become numbers? <span class="hint">predict, then open</span></summary>
+      <div class="qa-body">
+        <p><strong>Tokenize</strong> — chop the text into pieces and give each piece an ID:</p>
+        <div class="tokid-row">
+          <div class="tokid"><span class="chip special">[CLS]</span><span class="idtag">101</span></div>
+          <div class="tokid"><span class="chip">the</span><span class="idtag">1996</span></div>
+          <div class="tokid"><span class="chip">cat</span><span class="idtag">4937</span></div>
+          <div class="tokid"><span class="chip">sat</span><span class="idtag">2938</span></div>
+          <div class="tokid"><span class="chip special">[SEP]</span><span class="idtag">102</span></div>
+        </div>
+        <p>The pieces are <em>subwords</em> — Lego bricks for words
+        (<span class="mono">unbelievable → un + ##believ + ##able</span>), so no word is ever unspellable.
+        Two housekeeping tokens ride along on every sentence: <span class="mono">[CLS]</span> at the front —
+        the model’s summary scratchpad — and <span class="mono">[SEP]</span> at the end — the end marker.
+        Remember the footnote in the card above, where <span class="mono">[SEP]</span> quietly soaked up 0.73
+        of the raw attention? That’s these two. Not magic, not something you missed.</p>
+      </div>
+    </details>
+
+    <details class="qa">
+      <summary>Step 2 — what does each ID become? <span class="hint">predict, then open</span></summary>
+      <div class="qa-body">
+        <p><strong>An embedding.</strong> The ID by itself is just a name tag — 4937 isn’t “twice” 2938 — so
+        each ID looks up a <em>meaning-vector</em> from a big learned table:</p>
+        <div class="vector-line">ID 4937 (“cat”)  →  [ 0.21, −0.83, 0.05, 0.44, … ]   · 768 numbers</div>
+        <p>The property that makes it powerful: <strong>similar words get similar vectors.</strong> Nobody placed
+        them — the network <em>learned</em> the layout, exactly like Week&nbsp;8’s CNN learned edge filters nobody
+        coded:</p>
+        <div class="space" role="img"
+             aria-label="Cartoon of meaning space: cat, kitten and dog cluster together; run, ran and running cluster together; airplane and rocket sit in their own neighborhood">
+          <span class="halo" style="left: 6%; top: 14%;"></span>
+          <span class="halo" style="left: 58%; top: 10%;"></span>
+          <span class="halo" style="left: 50%; top: 60%; width: 118px; height: 78px;"></span>
+          <span class="pt" style="left: 16%; top: 40%;">cat</span>
+          <span class="pt" style="left: 27%; top: 25%;">kitten</span>
+          <span class="pt" style="left: 22%; top: 58%;">dog</span>
+          <span class="pt" style="left: 71%; top: 24%;">run</span>
+          <span class="pt" style="left: 83%; top: 40%;">ran</span>
+          <span class="pt" style="left: 66%; top: 42%;">running</span>
+          <span class="pt" style="left: 60%; top: 76%;">airplane</span>
+          <span class="pt" style="left: 74%; top: 88%;">rocket</span>
+          <span class="space-cap">meaning space — cartoon; really it’s 768-D</span>
+        </div>
+      </div>
+    </details>
+
+    <div class="compare-note" style="margin-top: 18px;">
+      <p>So after two steps, <span class="mono">“The cat sat”</span> is a <strong>small stack of meaning-vectors,
+      one per token</strong> — and that stack is what everything else works on. When Part&nbsp;2 says
+      <em>“we take the input embedding and turn it into Q, K, and V,”</em> this is the embedding.
+      You’ve already met it.</p>
+      <p>What attention <em>does</em> with the stack — run a <strong>search engine inside the network</strong>,
+      where every word looks up the others and pulls in what’s relevant — is where we go next.</p>
+    </div>
+  </section>
+
+  <section class="card" id="part-2" aria-label="Part 2: Q, K, V — the wish, the name tag, the backpack">
+    <h2><span class="num">02</span> · Q, K, V — the wish, the name tag, the backpack</h2>
+    <p class="halfnote">The sentence is a room full of people — one person per word, each carrying three things.
+    Watch one of them shop.</p>
+
+    <div class="legend3">
+      <span class="l3 l3-q">■ the wish — Query</span>
+      <span class="l3 l3-k">■ the name tag — Key</span>
+      <span class="l3 l3-v">■ the backpack — Value</span>
+      <span class="l3-cap">the three whiteboard-marker colors — new in this part</span>
+    </div>
+
+    <div class="wish-banner s-item" data-stage="1">
+      <b>sat’s wish (Q):</b> “I’m an action — I need <em>whoever did it</em>, and <em>where it happened</em>.”
+    </div>
+
+    <div class="room" id="room" aria-label="The room: one person per word"></div>
+
+    <div class="s-item" data-stage="4">
+      <p class="rowlabel">The coins — <span class="tag">softmax</span> · shares spend exactly 1.00</p>
+      <div class="attn-row" id="coinRow" role="img" aria-label="sat's attention weights: The 0.05, cat 0.45, sat 0.15, on 0.30, the 0.05"></div>
+      <p class="rhyme">In Part&nbsp;1 <em>you</em> set a row like this by gut. This is the network’s procedure for
+      setting it — grades from wish-against-tag, squashed into a spent-exactly-1.00 budget.</p>
+    </div>
+
+    <div class="bag s-item" data-stage="5">
+      <b>sat’s new self (the bag):</b> <span class="mono">0.45·</span>cat’s backpack
+      <span class="mono">&nbsp;+&nbsp;0.30·</span>on’s <span class="mono">&nbsp;+&nbsp;0.15·</span>its own
+      <span class="mono">&nbsp;+&nbsp;</span>crumbs of the “the”s — <em>“sitting, done by a cat, on something.”</em>
+    </div>
+
+    <div class="stepper">
+      <button class="btn-ghost" id="p2Back" type="button" disabled>◂ Back</button>
+      <span class="stepcap" id="p2Cap" aria-live="polite"></span>
+      <button class="btn-primary" id="p2Next" type="button">Start sat’s shopping trip ▸</button>
+    </div>
+
+    <div class="s-item" data-stage="5">
+      <div class="compare-note" style="margin-top: 18px;">
+        <p><strong>Why is the wish separate from the name tag?</strong> Because what you seek is not what you are.
+        Match name-tag-to-name-tag and <span class="mono">sat</span> finds other verbs — its lookalikes, not its
+        subject.</p>
+        <p><strong>Why is the tag separate from the backpack?</strong> The label is not the cereal — a tag is three
+        words for fast matching; the backpack is everything you actually receive.</p>
+        <p><strong>And everyone shops at once.</strong> <span class="mono">cat</span> runs its own trip while
+        <span class="mono">sat</span> runs its — no line, no turns. That simultaneous mingle is exactly the
+        parallelism RNNs couldn’t give a GPU.</p>
+        <p><strong>Where do wishes, tags, and backpacks come from?</strong> Three learned recipes —
+        <span class="mono">Wq</span>, <span class="mono">Wk</span>, <span class="mono">Wv</span> — that each turn a
+        word’s meaning-vector (Part&nbsp;1.5) into its Q, K, or V. Trained, never hand-written.</p>
+        <p>And the blank? <strong>It shops too</strong> — its trip is exactly the row you built in Part&nbsp;1.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" id="part-3" aria-label="Part 3: the lookup, hand-worked">
+    <h2><span class="num">03</span> · The lookup, hand-worked — multiply, add, squash, blend</h2>
+    <p class="halfnote">In Part&nbsp;2 the grades appeared out of thin air. This is the arithmetic that makes them —
+    the only math attention has.</p>
+
+    <div class="s-item" data-stage="1">
+      <p class="rowlabel">Step 1 — the one tool: <span class="tag">multiply-and-add</span> (a dot product)</p>
+      <div class="dotmachine">
+        <div class="slotrow q">
+          <span class="slothead">sat’s wish (Q)</span>
+          <span class="slot"><span class="lab">noun-ish</span><span class="num">3</span></span>
+          <span class="slot"><span class="lab">animate</span><span class="num">2</span></span>
+          <span class="slot"><span class="lab">place-ish</span><span class="num">3</span></span>
+        </div>
+        <div class="kpick" id="p3Kpick"><span>hold it against:</span></div>
+        <div class="slotrow k" id="p3KRow"></div>
+        <div class="work" id="p3Work"></div>
+      </div>
+      <p class="rhyme">Big numbers in the <em>same slots</em> → big grade. (A 3-slot cartoon — real models use 768
+      slots with no human labels; the slots are learned, not written.)</p>
+    </div>
+
+    <div class="s-item" data-stage="2">
+      <p class="rowlabel">Step 2 — grade everyone the same way</p>
+      <div class="p3grades" id="p3Grades"></div>
+    </div>
+
+    <div class="s-item" data-stage="3">
+      <p class="rowlabel">Step 3 — <span class="tag">softmax</span>: grades → coins that spend exactly 1.00</p>
+      <div class="attn-row" id="p3Coins" role="img"
+           aria-label="sat's coins: The 0.05, cat 0.45, sat 0.15, on 0.30, the 0.05"></div>
+      <p class="smallnote">Teaching numbers, matched to the whiteboard recipe. (A literal softmax on grades this
+      spread would come out far more lopsided — real models divide grades by √slots and learn scales that keep the
+      shares sensible. Shape over arithmetic here.)</p>
+    </div>
+
+    <div class="bag s-item" data-stage="4">
+      <b>Step 4 — blend the backpacks:</b> <span class="mono">out(sat) = 0.45·V(cat) + 0.30·V(on) + 0.15·V(sat)
+      + 0.05·V(the) + 0.05·V(the)</span> — every backpack, weighted by its coins.
+    </div>
+
+    <div class="outself s-item" data-stage="5">
+      <b>Step 5 — that bag IS the new sat.</b> The blend replaces sat’s old meaning-vector:
+      <span class="mono">sat → sat′ = “sitting · done by a cat · on something”</span>.
+      An enriched self — and that’s what the next round of shopping receives. Richer shoppers, subtler matches.
+    </div>
+
+    <div class="stepper">
+      <button class="btn-ghost" id="p3Back" type="button" disabled>◂ Back</button>
+      <span class="stepcap" id="p3Cap" aria-live="polite"></span>
+      <button class="btn-primary" id="p3Next" type="button">Show me the arithmetic ▸</button>
+    </div>
+
+    <div class="s-item" data-stage="5">
+      <div class="compare-note" style="margin-top: 18px;">
+        <p><strong>That’s the entire mechanism.</strong> Wish dotted against name tags, softmax into coins, coins
+        buy a blend of backpacks, the blend becomes the new you. There is no other math in attention.</p>
+        <p><strong>And look what came free:</strong> <span class="mono">cat</span> and <span class="mono">sat</span>
+        could be a hundred words apart — the multiply-and-add wouldn’t care. No chain to crawl through, no memory to
+        fade. <strong>Long-range dependencies are just a dot product.</strong></p>
+        <p><strong>And the whole room does this at once.</strong> Every word’s wish against every word’s tag is one
+        big matrix multiplication — the exact operation GPUs are built for. The RNN’s two killers — forgetful and
+        slow — both dead, with one move.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" id="part-4" aria-label="Part 4: the search engine inside the network">
+    <h2><span class="num">04</span> · The metaphor — a search engine inside the network</h2>
+    <p class="halfnote">You've now seen sat's trip twice: as a room of shoppers, and as arithmetic. Here it is a
+    third time — dressed as the thing you already use every day. Same numbers. Flip the costume and watch only the
+    <em>labels</em> change.</p>
+
+    <div class="viewtoggle" role="group" aria-label="costume toggle">
+      <button class="vbtn active" id="p4SE" type="button">search-engine costume</button>
+      <button class="vbtn" id="p4RoomBtn" type="button">room costume</button>
+    </div>
+
+    <div class="searchbox">
+      <span aria-hidden="true">🔍</span>
+      <span>who did the action? and where did it happen?</span>
+    </div>
+    <div class="qlabel">
+      <span class="lbl-se">the search query</span><span class="lbl-room">sat’s wish (Q)</span>
+    </div>
+
+    <div class="p4results" id="p4Results"></div>
+
+    <div class="p4map">
+      <div class="mrow"><span class="ml">your search query</span><span class="marr">⟷</span>
+        <span class="mr" style="color: var(--q);">Q — the wish</span></div>
+      <div class="mrow"><span class="ml">the page titles / the index</span><span class="marr">⟷</span>
+        <span class="mr" style="color: var(--k);">K — the name tags</span></div>
+      <div class="mrow"><span class="ml">the relevance ranking</span><span class="marr">⟷</span>
+        <span class="mr">Q·K → softmax</span></div>
+      <div class="mrow"><span class="ml">the pages you pull and read</span><span class="marr">⟷</span>
+        <span class="mr" style="color: var(--v);">V — the backpacks, weighted</span></div>
+    </div>
+
+    <details class="qa">
+      <summary>Your turn — run the blank’s search. Which name tags rank highest?
+        <span class="hint">predict, then open</span></summary>
+      <div class="qa-body">
+        <div class="wish-banner" style="margin-top: 12px;">
+          <b>[ ??? ]’s wish (Q):</b> “I’m the thing being sat on — I need <em>the action</em>,
+          <em>the place-word</em>, and <em>the doer</em>.”
+        </div>
+        <div class="rankchips">
+          <span class="chip hi">on</span>
+          <span class="chip hi">sat</span>
+          <span class="chip hi">cat</span>
+          <span class="chip lo">The</span>
+          <span class="chip lo">the</span>
+        </div>
+        <p>The locative, the verb, the subject — ranked high; the function words near zero.
+        <strong>You just ran a search.</strong></p>
+        <p class="smallnote">(Part 1’s twist still stands: a <em>real</em> trained model also leans hard on the
+        little “the” — an article promising a noun. Learned relevance keeps finding signal humans skip.)</p>
+      </div>
+    </details>
+
+    <div class="compare-note" style="margin-top: 22px;">
+      <p><strong>Attention is a learned lookup.</strong> That’s the sentence to leave with — the room and the
+      search engine are the same machine in two costumes, and the search engine is the costume that scales.</p>
+      <p><strong>And because it’s a lookup, not a crawl, distance is irrelevant.</strong> A search engine doesn’t
+      care whether the best page was indexed 1st or 10-millionth — it ranks by relevance. Attention doesn’t care
+      whether the relevant word is one token back or a thousand.</p>
+      <p>That property — <strong>content-based lookup instead of sequential memory</strong> — is why transformers
+      ate NLP, then vision, then everything.</p>
+    </div>
+  </section>
+
+  <section class="card" id="part-5" aria-label="Part 5: self-attention vs cross-attention">
+    <h2><span class="num">05</span> · Self-attention vs cross-attention — who shops in whose room?</h2>
+    <p class="halfnote">One distinction, one breath: it's all the same machinery — the only question is
+    where the wishes come from and whose name tags get searched.</p>
+
+    <div class="tworooms">
+      <div class="flavor">
+        <p class="rowlabel">Self-attention — one room</p>
+        <div class="roombox">
+          <span class="roomtag">the only room</span>
+          <span class="mono">The · cat · sat · on · the · [ ??? ]</span>
+        </div>
+        <p class="flowline"><b class="qq">wishes (Q)</b>, <b class="kk">name tags (K)</b>, and
+        <b class="vv">backpacks (V)</b> all belong to this room — everyone shops among themselves.
+        This is everything you've watched so far, and everything DistilBERT does.</p>
+      </div>
+      <div class="flavor">
+        <p class="rowlabel">Cross-attention — two rooms</p>
+        <div class="roombox">
+          <span class="roomtag">room A — the source (being read)</span>
+          <span class="mono">The cat sat on the mat, and it was soft…</span>
+        </div>
+        <p class="flowline">▲ &nbsp;<b class="kk">name tags (K)</b> and <b class="vv">backpacks (V)</b> live up
+        here — <b class="qq">wishes (Q)</b> walk in from below</p>
+        <div class="roombox">
+          <span class="roomtag">room B — the summary (being written)</span>
+          <span class="mono">A cat sat on a soft…&nbsp;▊</span>
+        </div>
+        <p class="flowline">The writer literally searches the source as it writes — remember the T5
+        summarization demo.</p>
+      </div>
+    </div>
+
+    <table class="whotable">
+      <thead>
+        <tr><th></th><th class="q">wishes (Q) from…</th><th class="k">tags (K) from…</th><th class="v">backpacks (V) from…</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>self</td><td>the room</td><td>the room</td><td>the room</td></tr>
+        <tr><td>cross</td><td>the writer’s room</td><td>the source room</td><td>the source room</td></tr>
+      </tbody>
+    </table>
+
+    <details class="qa" style="margin-top: 18px;">
+      <summary>Pop quiz — DistilBERT, today’s model: self, cross, or both?
+        <span class="hint">predict, then open</span></summary>
+      <div class="qa-body">
+        <p><strong>Pure self-attention.</strong> DistilBERT is encoder-only — one room, everyone shopping among
+        themselves. Cross-attention needs two rooms, so it lives in encoder–decoder models (T5, translation,
+        summarization). And Week&nbsp;11’s GPT-style decoders? Self-attention again, with one house rule — you may
+        only shop among people who arrived <em>before</em> you. More on that next week.</p>
+      </div>
+    </details>
+
+    <div class="compare-note" style="margin-top: 18px;">
+      <p><strong>Self = attend to yourself. Cross = attend to someone else.</strong> Same wishes, same tags, same
+      coins, same backpacks — the only thing that ever changes is which room supplies them.</p>
+    </div>
+  </section>
+
+  <section class="card" id="part-6" aria-label="Part 6: multi-head attention">
+    <h2><span class="num">06</span> · Multi-head — parallel mingles, each with a specialty</h2>
+    <p class="halfnote">One mingle can only learn one <em>kind</em> of relationship. So the room runs several
+    mingles at once — same people, parallel universes, each universe with its <strong>own three recipes</strong>
+    (its own W<span class="mono">q</span>, W<span class="mono">k</span>, W<span class="mono">v</span>). Each one is
+    called a <strong>head</strong>. Click through three cartoon heads and watch sat’s coins move:</p>
+
+    <div class="headtabs" id="p6Tabs" role="group" aria-label="pick a head"></div>
+    <div class="attn-row" id="p6Row" role="img" aria-label="sat's attention row for the selected head"></div>
+    <p class="headcap" id="p6Cap"></p>
+
+    <div class="compare-note" style="margin-top: 22px;">
+      <p><strong>Why parallel heads?</strong> Because language is many relationships at once. “The <em>tired</em>
+      cat that I <em>adopted last year</em> <em>sat</em> down” — sat↔cat is subject-verb, cat↔tired is
+      modifier-noun, cat↔adopted is a long-range clause. One attention pattern can’t be all three. Three (or twelve)
+      specialists can.</p>
+      <p><strong>Nobody assigns the specialties.</strong> Each head’s recipes start random and drift into a niche
+      during training — exactly like Week&nbsp;8’s convolution filters split into edge-detectors and
+      texture-detectors, unassigned.</p>
+      <p><strong>DistilBERT runs 12 heads per layer, 6 layers.</strong> Inside the network the heads’ bags are
+      <em>concatenated</em> side-by-side into one wide vector (not averaged) — averaging is just how we make one
+      readable <em>picture</em>, and it’s exactly what the live heatmap in Part&nbsp;8 will do across the 12.</p>
+    </div>
+  </section>
+
+  <section class="card" id="part-7" aria-label="Part 7: positional encoding">
+    <h2><span class="num">07</span> · Positional encoding — WHAT + WHERE</h2>
+    <p class="halfnote">One loose end, and it’s real: nothing in the mingle knows <em>order</em>. To attention,
+    a sentence is a bag of words — and two very different sentences can be the same bag.</p>
+
+    <div class="p7rows">
+      <div class="p7sent" id="p7SentA"></div>
+      <div class="eqmark" id="p7Eq">=</div>
+      <div class="p7sent" id="p7SentB"></div>
+    </div>
+
+    <p class="rhyme" id="p7Cap" aria-live="polite">As attention sees them right now, these are
+    <strong>the same sentence</strong>: same words, same meaning-vectors — <span class="mono">dog</span> is
+    <span class="mono">dog</span> wherever it sits. A Tuesday and front-page news, indistinguishable.</p>
+
+    <div class="actions">
+      <button class="btn-primary" id="p7Btn" type="button">Add the position labels ▸</button>
+    </div>
+  </section>
+
+  <section class="card" id="part-8" aria-label="Part 8: the real attention heatmap">
+    <h2><span class="num">08</span> · The heatmap — every row at once, from a real model</h2>
+    <p class="halfnote">All page long you’ve built single rows — your gut row in Part&nbsp;1, sat’s row in
+    Parts&nbsp;2–4, specialist rows in Part&nbsp;6. Here is <strong>every row at once</strong>: real DistilBERT
+    attention among the words of <span class="mono">“The cat sat on the mat”</span>, heads averaged (the
+    Part&nbsp;6 move), precomputed from the actual model.</p>
+
+    <div class="hmctl">
+      <span class="lay">layer <span id="p8LayVal">6</span>/6</span>
+      <input type="range" id="p8Lay" min="1" max="6" step="1" value="6" aria-label="layer">
+      <span class="scalenote" id="p8Scale"></span>
+    </div>
+
+    <div class="hmwrap"><div class="hm" id="p8Grid"></div></div>
+    <p class="readout" id="p8Read">hover a cell — row asks, column answers</p>
+
+    <div class="compare-note" style="margin-top: 20px;">
+      <p><strong>How to read it:</strong> each <em>row</em> is one token running the Part&nbsp;1 game — its whole
+      1.00 budget spread across the columns, at every layer. The <strong>ringed cell</strong> is that row’s
+      biggest bet: who the word leans on most. The true weights are printed right in the cells; the colors are
+      stretched to each layer’s range so the differences pop.</p>
+      <p><strong>Where did <span class="mono">[CLS]</span> and <span class="mono">[SEP]</span> go?</strong>
+      Set aside, rows renormalized — the same move as Part&nbsp;1’s footnote. The bookkeeping tokens act as a
+      parking lot for leftover budget (an <em>attention sink</em> — by layer 6 they soak up ~0.7 of the raw
+      attention), which washes out the picture if you leave them in.</p>
+      <p><strong>In class this picture gets computed live</strong> from the notebook’s
+      <span class="mono">output_attentions=True</span> cell — and BertViz lets you open the 12 heads
+      individually, where Part&nbsp;6’s specialists stop being a cartoon.</p>
+    </div>
+  </section>
+
+  <nav class="roadmap" aria-label="The road through Segment 3">
+    <h2>The road through Segment 3</h2>
+    <ol>
+      <li class="here"><span class="n">01</span> Which earlier words matter? — you are the mechanism <span class="soon">on this page</span></li>
+      <li class="here"><span class="n">1.5</span> Where the vectors come from — tokens → IDs → meaning-vectors <span class="soon">on this page</span></li>
+      <li class="here"><span class="n">02</span> Q, K, V — the wish, the name tag, the backpack <span class="soon">on this page</span></li>
+      <li class="here"><span class="n">03</span> The lookup, hand-worked — multiply, add, squash, blend <span class="soon">on this page</span></li>
+      <li class="here"><span class="n">04</span> The metaphor — a search engine inside the network <span class="soon">on this page</span></li>
+      <li class="here"><span class="n">05</span> Self vs cross — who shops in whose room? <span class="soon">on this page</span></li>
+      <li class="here"><span class="n">06</span> Multi-head — parallel mingles, each with a specialty <span class="soon">on this page</span></li>
+      <li class="here"><span class="n">07</span> Positional encoding — WHAT + WHERE <span class="soon">on this page</span></li>
+      <li class="here"><span class="n">08</span> The heatmap — every row at once, from a real model <span class="soon">on this page</span></li>
+    </ol>
+  </nav>
+</main>
+
+<script>
+  // ---- data ----
+  const WORDS = ['The', 'cat', 'sat', 'on', 'the'];
+  // Real DistilBERT weights: last layer, 12 heads averaged, [MASK] row,
+  // special tokens dropped, renormalized. See the footnote in the page.
+  const MODEL_ROW = [0.096, 0.199, 0.149, 0.216, 0.340];
+  const MODEL_TOP_NOTE = 'the — the article right before the blank';
+
+  // ---- viridis (matplotlib) ----
+  const VIRIDIS = [
+    [0.000, [0x44, 0x01, 0x54]], [0.125, [0x48, 0x28, 0x78]],
+    [0.250, [0x3e, 0x49, 0x89]], [0.375, [0x31, 0x68, 0x8e]],
+    [0.500, [0x26, 0x82, 0x8e]], [0.625, [0x1f, 0x9e, 0x89]],
+    [0.750, [0x35, 0xb7, 0x79]], [0.875, [0x6e, 0xce, 0x58]],
+    [1.000, [0xfd, 0xe7, 0x25]],
+  ];
+  function viridisRGB(t) {
+    t = Math.min(1, Math.max(0, t));
+    for (let i = 1; i < VIRIDIS.length; i++) {
+      if (t <= VIRIDIS[i][0]) {
+        const [t0, c0] = VIRIDIS[i - 1], [t1, c1] = VIRIDIS[i];
+        const f = (t - t0) / (t1 - t0);
+        return c0.map((c, k) => Math.round(c + f * (c1[k] - c)));
+      }
+    }
+    return [253, 231, 37];
+  }
+  function viridis(t) {
+    const c = viridisRGB(t);
+    return `rgb(${c[0]},${c[1]},${c[2]})`;
+  }
+
+  // ---- build the five token columns (before the ??? chip) ----
+  const tokensEl = document.getElementById('tokens');
+  const blankCol = tokensEl.firstElementChild;
+  const sliders = [];
+  WORDS.forEach((w, i) => {
+    const col = document.createElement('div');
+    col.className = 'tok-col';
+    col.innerHTML = `
+      <span class="chip">${w}</span>
+      <input type="range" min="0" max="100" step="5" value="0"
+             aria-label="attention on the word ${w}${i === 4 ? ' (second the)' : ''}">
+      <span class="tok-val">0.00</span>`;
+    tokensEl.insertBefore(col, blankCol);
+    sliders.push(col.querySelector('input'));
+  });
+
+  // ---- build the two rows ----
+  function buildRow(container, labelPrefix) {
+    return WORDS.map((w) => {
+      const col = document.createElement('div');
+      col.className = 'cellcol';
+      col.innerHTML = `<div class="cell"></div><div class="cellmeta"><b>${w.toLowerCase()}</b> · <span>—</span></div>`;
+      container.appendChild(col);
+      return { cell: col.querySelector('.cell'), val: col.querySelector('.cellmeta span') };
+    });
+  }
+  const yourCells = buildRow(document.getElementById('yourRow'));
+  const modelCells = buildRow(document.getElementById('modelRow'));
+
+  // ---- budget logic (integer points, 0–100, step 5 → no float drift) ----
+  const budgetLabel = document.getElementById('budgetLabel');
+  const budgetFill = document.getElementById('budgetFill');
+  const lockBtn = document.getElementById('lockBtn');
+  const evenBtn = document.getElementById('evenBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  let locked = false;
+
+  const total = () => sliders.reduce((s, el) => s + Number(el.value), 0);
+
+  function update(changed) {
+    // clamp the changed slider so the total never exceeds 100
+    if (changed) {
+      const others = total() - Number(changed.value);
+      if (others + Number(changed.value) > 100) changed.value = 100 - others;
+    }
+    const t = total();
+    const remaining = 100 - t;
+
+    sliders.forEach((el, i) => {
+      const w = Number(el.value) / 100;
+      el.parentElement.querySelector('.tok-val').textContent = w.toFixed(2);
+      yourCells[i].cell.style.backgroundColor = w > 0 ? viridis(w) : '';
+      yourCells[i].val.textContent = w > 0 ? w.toFixed(2) : '—';
+    });
+
+    budgetLabel.textContent = remaining === 0
+      ? 'Fully spent — 1.00 ✓'
+      : `Attention remaining: ${(remaining / 100).toFixed(2)}`;
+    budgetFill.style.width = `${remaining}%`;
+
+    lockBtn.disabled = remaining !== 0 || locked;
+    lockBtn.textContent = remaining === 0 ? 'Lock in my row' : 'Spend all 1.00 to lock in';
+  }
+
+  sliders.forEach((el) => el.addEventListener('input', () => update(el)));
+
+  evenBtn.addEventListener('click', () => {
+    sliders.forEach((el) => { el.value = 20; });
+    update();
+  });
+
+  lockBtn.addEventListener('click', () => {
+    locked = true;
+    sliders.forEach((el) => { el.disabled = true; });
+    evenBtn.disabled = true;
+    lockBtn.hidden = true;
+    resetBtn.hidden = false;
+
+    // paint the model row
+    MODEL_ROW.forEach((w, i) => {
+      modelCells[i].cell.style.backgroundColor = viridis(w);
+      modelCells[i].val.textContent = w.toFixed(2);
+    });
+
+    // dynamic comparison line
+    const yours = sliders.map((el) => Number(el.value) / 100);
+    const yTop = yours.indexOf(Math.max(...yours));
+    const yourTopWord = WORDS[yTop].toLowerCase();
+    const dyn = document.getElementById('dynamicCompare');
+    if (yTop === 4) {
+      dyn.innerHTML = `You and the model <strong>agree</strong>: your biggest bet and its biggest weight
+        (<span class="mono">0.34</span>) both land on <strong>${MODEL_TOP_NOTE}</strong>. Most people ignore it —
+        nice catch.`;
+    } else {
+      dyn.innerHTML = `Your biggest bet: <strong>${yourTopWord}</strong>
+        (<span class="mono">${yours[yTop].toFixed(2)}</span>). The model’s biggest weight
+        (<span class="mono">0.34</span>) is on <strong>${MODEL_TOP_NOTE}</strong> — the word you probably ignored.`;
+    }
+
+    document.getElementById('reveal').classList.add('open');
+  });
+
+  resetBtn.addEventListener('click', () => {
+    locked = false;
+    sliders.forEach((el) => { el.disabled = false; el.value = 0; });
+    evenBtn.disabled = false;
+    lockBtn.hidden = false;
+    resetBtn.hidden = true;
+    document.getElementById('reveal').classList.remove('open');
+    modelCells.forEach((c) => { c.cell.style.backgroundColor = ''; c.val.textContent = '—'; });
+    update();
+  });
+
+  update();
+
+  // ---- Part 2: sat's shopping trip (stepper) ----
+  // Coins match the guide's Part 3 hand-worked recipe exactly: cat .45, on .30, sat .15, the/the .05 each.
+  const P2 = [
+    { w: 'The', tag: 'just a helper word',          grade: 3,  coin: 0.05 },
+    { w: 'cat', tag: 'small animal — does things',  grade: 18, coin: 0.45 },
+    { w: 'sat', tag: 'an action — that’s me',       grade: 6,  coin: 0.15, shopper: true },
+    { w: 'on',  tag: 'a place-word',                grade: 12, coin: 0.30 },
+    { w: 'the', tag: 'just a helper word',          grade: 3,  coin: 0.05 },
+  ];
+  const P2CAPS = [
+    'Six words, one room. Every person carries a wish, a name tag, and a backpack.',
+    '① The wish (Q) — sat’s shopping list. Used only on sat’s own turn.',
+    '② Name tags (K) — everyone shows one, including sat itself.',
+    '③ Grades — the wish held against each tag: multiply-and-add, one number per person.',
+    '④ Coins (softmax) — grades squashed into shares that spend exactly 1.00.',
+    '⑤ The bag (V) — backpacks handed over in proportion. sat leaves richer.',
+  ];
+
+  const roomEl = document.getElementById('room');
+  let satChip = null;
+  P2.forEach((p) => {
+    const col = document.createElement('div');
+    col.className = 'person' + (p.shopper ? ' shopper' : '');
+    col.innerHTML = `
+      <span class="chip">${p.w}</span>
+      <span class="ptag s-item" data-stage="2">${p.tag}</span>
+      <span class="pgrade s-item" data-stage="3"><em>grade</em> ${p.grade}</span>`;
+    roomEl.appendChild(col);
+    if (p.shopper) satChip = col.querySelector('.chip');
+  });
+  // the blank sits the mingle out — its trip is Part 1's row
+  const p2BlankCol = document.createElement('div');
+  p2BlankCol.className = 'person';
+  p2BlankCol.innerHTML = `
+    <span class="chip blank quiet">[ ??? ]</span>
+    <span class="pnote">shopping on its own trip —<br>you ran it in Part 1</span>`;
+  roomEl.appendChild(p2BlankCol);
+
+  // coins row, same cells as Part 1 (viridis = relevance, always)
+  const coinRowEl = document.getElementById('coinRow');
+  P2.forEach((p) => {
+    const col = document.createElement('div');
+    col.className = 'cellcol';
+    col.innerHTML = `<div class="cell" style="background-color:${viridis(p.coin)}"></div>
+      <div class="cellmeta"><b>${p.w.toLowerCase()}</b> · <span>${p.coin.toFixed(2)}</span></div>`;
+    coinRowEl.appendChild(col);
+  });
+
+  const p2Back = document.getElementById('p2Back');
+  const p2Next = document.getElementById('p2Next');
+  const p2Cap = document.getElementById('p2Cap');
+  let p2Stage = 0;
+
+  function p2Render() {
+    document.querySelectorAll('#part-2 .s-item').forEach((el) => {
+      el.classList.toggle('shown', p2Stage >= Number(el.dataset.stage));
+    });
+    satChip.classList.toggle('shopping', p2Stage >= 1);
+    p2Cap.textContent = P2CAPS[p2Stage];
+    p2Back.disabled = p2Stage === 0;
+    p2Next.textContent =
+      p2Stage === 0 ? 'Start sat’s shopping trip ▸' :
+      p2Stage < 5   ? 'Next ▸' : 'Restart ↺';
+  }
+  p2Next.addEventListener('click', () => {
+    p2Stage = p2Stage < 5 ? p2Stage + 1 : 0;
+    p2Render();
+  });
+  p2Back.addEventListener('click', () => {
+    if (p2Stage > 0) p2Stage -= 1;
+    p2Render();
+  });
+  p2Render();
+
+  // ---- Part 3: the arithmetic (stepper) ----
+  // Toy 3-slot vectors chosen so the dot products land exactly on the 02 card's grades.
+  const P3_SLOTS = ['noun-ish', 'animate', 'place-ish'];
+  const P3_Q = [3, 2, 3];
+  const P3 = [
+    { w: 'The', K: [1, 0, 0], coin: 0.05 },
+    { w: 'cat', K: [4, 3, 0], coin: 0.45 },
+    { w: 'sat', K: [1, 0, 1], coin: 0.15 },
+    { w: 'on',  K: [0, 0, 4], coin: 0.30 },
+    { w: 'the', K: [1, 0, 0], coin: 0.05 },
+  ];
+  const p3Dot = (K) => P3_Q.reduce((s, q, i) => s + q * K[i], 0);
+  const p3Terms = (K) => P3_Q.map((q, i) => `${q}×${K[i]}`).join(' + ');
+
+  const p3KRow = document.getElementById('p3KRow');
+  const p3Work = document.getElementById('p3Work');
+  const p3Kpick = document.getElementById('p3Kpick');
+  const p3KBtns = [];
+  P3.forEach((p, idx) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'kbtn';
+    b.textContent = p.w;
+    b.setAttribute('aria-label', `hold the wish against ${p.w}'s name tag`);
+    b.addEventListener('click', () => p3Select(idx));
+    p3Kpick.appendChild(b);
+    p3KBtns.push(b);
+  });
+  function p3Select(idx) {
+    const p = P3[idx];
+    p3KBtns.forEach((b, i) => b.classList.toggle('active', i === idx));
+    p3KRow.innerHTML = `<span class="slothead">${p.w}’s tag (K)</span>` + p.K.map((v, i) =>
+      `<span class="slot"><span class="lab">${P3_SLOTS[i]}</span><span class="num">${v}</span></span>`).join('');
+    p3Work.innerHTML = `<span class="mono">${p3Terms(p.K)} = <b>${p3Dot(p.K)}</b></span>` +
+      ` — ${p.w}’s grade${idx === 1 ? ' (big numbers in the same slots)' : ''}`;
+  }
+  p3Select(1); // open on cat — the strong match
+
+  const p3GradesEl = document.getElementById('p3Grades');
+  P3.forEach((p) => {
+    const r = document.createElement('div');
+    r.className = 'row mono';
+    r.innerHTML = `<span class="tk">${p.w.toLowerCase()}</span><span>${p3Terms(p.K)} = <b>${p3Dot(p.K)}</b></span>`;
+    p3GradesEl.appendChild(r);
+  });
+
+  const p3CoinsEl = document.getElementById('p3Coins');
+  P3.forEach((p) => {
+    const col = document.createElement('div');
+    col.className = 'cellcol';
+    col.innerHTML = `<div class="cell" style="background-color:${viridis(p.coin)}"></div>
+      <div class="cellmeta"><b>${p.w.toLowerCase()}</b> · <span>${p.coin.toFixed(2)}</span></div>`;
+    p3CoinsEl.appendChild(col);
+  });
+
+  const P3CAPS = [
+    'Part 2 ended with grades from nowhere. Five steps make them real.',
+    '① One grade = multiply matching slots, add up. Try each name tag.',
+    '② Same arithmetic, five times — one grade per person.',
+    '③ Grades squashed into coins that spend exactly 1.00.',
+    '④ Coins buy the blend of backpacks.',
+    '⑤ The blend replaces sat’s old vector — a richer self for the next round.',
+  ];
+  const p3Back = document.getElementById('p3Back');
+  const p3Next = document.getElementById('p3Next');
+  const p3Cap = document.getElementById('p3Cap');
+  let p3Stage = 0;
+
+  function p3Render() {
+    document.querySelectorAll('#part-3 .s-item').forEach((el) => {
+      el.classList.toggle('shown', p3Stage >= Number(el.dataset.stage));
+    });
+    p3Cap.textContent = P3CAPS[p3Stage];
+    p3Back.disabled = p3Stage === 0;
+    p3Next.textContent =
+      p3Stage === 0 ? 'Show me the arithmetic ▸' :
+      p3Stage < 5   ? 'Next ▸' : 'Restart ↺';
+  }
+  p3Next.addEventListener('click', () => {
+    p3Stage = p3Stage < 5 ? p3Stage + 1 : 0;
+    p3Render();
+  });
+  p3Back.addEventListener('click', () => {
+    if (p3Stage > 0) p3Stage -= 1;
+    p3Render();
+  });
+  p3Render();
+
+  // ---- Part 4: the search engine (costume toggle) ----
+  // Same data as cards 02/03, sorted by grade — the whole point is the numbers don't change, only the labels.
+  const p4Ranked = [...P2].sort((a, b) => b.grade - a.grade);
+  const p4ResultsEl = document.getElementById('p4Results');
+  p4Ranked.forEach((p, i) => {
+    const row = document.createElement('div');
+    row.className = 'p4result';
+    row.innerHTML = `
+      <span class="rank">#${i + 1}</span>
+      <div class="rbody">
+        <div class="rtitle"><b>${p.w.toLowerCase()}</b> — “${p.tag}”</div>
+        <div class="relbarwrap"><div class="relbar"
+          style="width:${Math.round(p.coin * 100)}%; background-color:${viridis(p.coin)}"></div></div>
+        <div class="rmeta">
+          <span class="lbl-se">relevance</span><span class="lbl-room">grade</span> ${p.grade}
+          · <span class="lbl-se">share pulled into the blend</span><span class="lbl-room">coins</span> ${p.coin.toFixed(2)}
+        </div>
+      </div>`;
+    p4ResultsEl.appendChild(row);
+  });
+
+  const p4Section = document.getElementById('part-4');
+  const p4SE = document.getElementById('p4SE');
+  const p4RoomBtn = document.getElementById('p4RoomBtn');
+  function p4View(room) {
+    p4Section.classList.toggle('room-view', room);
+    p4SE.classList.toggle('active', !room);
+    p4RoomBtn.classList.toggle('active', room);
+  }
+  p4SE.addEventListener('click', () => p4View(false));
+  p4RoomBtn.addEventListener('click', () => p4View(true));
+
+  // ---- Part 6: multi-head (head switcher) ----
+  // Three cartoon heads whose rows AVERAGE to exactly the canonical row (.05/.45/.15/.30/.05):
+  // column sums: The .15 · cat 1.35 · sat .45 · on .90 · the .15  →  ÷3 = canon. Each row sums to 1.00.
+  const P6_HEADS = [
+    { name: 'head 1 · subject-finder', coins: [0.05, 0.80, 0.05, 0.05, 0.05],
+      cap: 'This head’s three recipes learned one job: connect actions to whoever did them. Nearly the whole budget lands on cat.' },
+    { name: 'head 2 · location-finder', coins: [0.05, 0.10, 0.05, 0.75, 0.05],
+      cap: 'Same room, different universe: this head’s recipes hunt for where things happen. The budget floods to on.' },
+    { name: 'head 3 · neighborhood', coins: [0.05, 0.45, 0.35, 0.10, 0.05],
+      cap: 'This head stays close to home — a big share on sat itself and the word right before it. Local context is a real signal.' },
+    { name: '▼ average the heads', avg: true, coins: [0.05, 0.45, 0.15, 0.30, 0.05],
+      cap: 'Average the three specialists and you get… exactly the row from cards 02–04. The “sat row” was an average of specialists all along — and averaging heads is precisely how Part 8’s heatmap will make DistilBERT’s 12 readable.' },
+  ];
+  const p6RowEl = document.getElementById('p6Row');
+  const p6Cells = WORDS.map((w) => {
+    const col = document.createElement('div');
+    col.className = 'cellcol';
+    col.innerHTML = `<div class="cell"></div><div class="cellmeta"><b>${w.toLowerCase()}</b> · <span>—</span></div>`;
+    p6RowEl.appendChild(col);
+    return { cell: col.querySelector('.cell'), val: col.querySelector('.cellmeta span') };
+  });
+  const p6TabsEl = document.getElementById('p6Tabs');
+  const p6CapEl = document.getElementById('p6Cap');
+  const p6Btns = [];
+  P6_HEADS.forEach((h, idx) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'htbtn' + (h.avg ? ' avg' : '');
+    b.textContent = h.name;
+    b.addEventListener('click', () => p6Select(idx));
+    p6TabsEl.appendChild(b);
+    p6Btns.push(b);
+  });
+  function p6Select(idx) {
+    const h = P6_HEADS[idx];
+    p6Btns.forEach((b, i) => b.classList.toggle('active', i === idx));
+    h.coins.forEach((c, i) => {
+      p6Cells[i].cell.style.backgroundColor = viridis(c);
+      p6Cells[i].val.textContent = c.toFixed(2);
+    });
+    p6CapEl.textContent = h.cap;
+  }
+  p6Select(0);
+
+  // ---- Part 7: positional encoding (WHAT + WHERE) ----
+  const P7A = ['Dog', 'bites', 'man'];
+  const P7B = ['Man', 'bites', 'dog'];
+  function p7Fill(el, words) {
+    words.forEach((w, i) => {
+      const s = document.createElement('span');
+      s.className = 'chip';
+      s.innerHTML = `${w}<sup class="posbadge">@${i + 1}</sup>`;
+      el.appendChild(s);
+    });
+  }
+  p7Fill(document.getElementById('p7SentA'), P7A);
+  p7Fill(document.getElementById('p7SentB'), P7B);
+
+  const P7_CAP_OFF = `As attention sees them right now, these are <strong>the same sentence</strong>: same words,
+    same meaning-vectors — <span class="mono">dog</span> is <span class="mono">dog</span> wherever it sits.
+    A Tuesday and front-page news, indistinguishable.`;
+  const P7_CAP_ON = `Every word now wears WHERE it sits — and the label is nothing exotic: <strong>a second
+    vector added onto the meaning-vector</strong> before attention ever sees it. <span class="mono">dog@1</span>
+    is no longer the same input as <span class="mono">dog@3</span>, so the two sentences finally look different.
+    <strong>Order restored. That's the entire fix.</strong>`;
+
+  const p7Section = document.getElementById('part-7');
+  const p7Btn = document.getElementById('p7Btn');
+  const p7Cap = document.getElementById('p7Cap');
+  const p7Eq = document.getElementById('p7Eq');
+  p7Btn.addEventListener('click', () => {
+    const on = p7Section.classList.toggle('labeled');
+    p7Eq.textContent = on ? '≠' : '=';
+    p7Cap.innerHTML = on ? P7_CAP_ON : P7_CAP_OFF;
+    p7Btn.textContent = on ? 'Remove the labels ◂' : 'Add the position labels ▸';
+  });
+
+  // ---- Part 8: the heatmap (real DistilBERT, precomputed) ----
+  // "The cat sat on the mat" · per-layer, head-averaged. Computed offline from
+  // distilbert-base-uncased with output_attentions=True — same recipe as the class notebook.
+  const P8_TOKENS = ['CLS', 'the', 'cat', 'sat', 'on', 'the', 'mat', 'SEP'];
+  const P8_LAYERS = [[[0.557,0.09,0.048,0.035,0.041,0.084,0.043,0.101],[0.457,0.064,0.11,0.095,0.079,0.053,0.051,0.091],[0.373,0.11,0.094,0.138,0.066,0.046,0.066,0.108],[0.364,0.042,0.096,0.073,0.137,0.058,0.096,0.134],[0.238,0.048,0.05,0.234,0.065,0.127,0.11,0.127],[0.29,0.055,0.036,0.097,0.186,0.056,0.125,0.156],[0.379,0.032,0.064,0.083,0.05,0.076,0.086,0.231],[0.329,0.104,0.037,0.03,0.081,0.097,0.047,0.276]],[[0.635,0.039,0.025,0.028,0.031,0.032,0.025,0.185],[0.278,0.097,0.234,0.082,0.043,0.078,0.029,0.161],[0.274,0.116,0.087,0.234,0.057,0.053,0.065,0.112],[0.265,0.084,0.069,0.111,0.23,0.048,0.05,0.142],[0.271,0.056,0.04,0.151,0.087,0.207,0.075,0.113],[0.246,0.109,0.045,0.085,0.068,0.079,0.222,0.146],[0.36,0.055,0.054,0.044,0.066,0.068,0.063,0.289],[0.599,0.022,0.013,0.025,0.02,0.021,0.015,0.285]],[[0.078,0.047,0.071,0.031,0.027,0.021,0.071,0.653],[0.114,0.067,0.132,0.054,0.03,0.063,0.064,0.477],[0.113,0.08,0.055,0.037,0.029,0.032,0.033,0.62],[0.087,0.063,0.106,0.043,0.062,0.059,0.08,0.501],[0.056,0.048,0.061,0.163,0.048,0.061,0.124,0.439],[0.06,0.079,0.073,0.095,0.076,0.062,0.171,0.384],[0.082,0.043,0.029,0.066,0.043,0.046,0.028,0.663],[0.008,0.003,0.002,0.003,0.002,0.002,0.002,0.978]],[[0.028,0.03,0.039,0.036,0.019,0.02,0.074,0.754],[0.062,0.031,0.114,0.073,0.046,0.028,0.025,0.622],[0.026,0.073,0.027,0.055,0.032,0.026,0.017,0.745],[0.044,0.045,0.118,0.047,0.06,0.062,0.06,0.564],[0.026,0.035,0.07,0.193,0.019,0.061,0.132,0.466],[0.022,0.03,0.054,0.083,0.136,0.032,0.173,0.47],[0.017,0.017,0.021,0.039,0.039,0.117,0.023,0.727],[0.011,0.003,0.003,0.003,0.002,0.003,0.008,0.967]],[[0.021,0.039,0.059,0.038,0.013,0.016,0.035,0.779],[0.043,0.084,0.096,0.071,0.024,0.023,0.03,0.63],[0.024,0.046,0.087,0.039,0.012,0.017,0.026,0.749],[0.05,0.09,0.082,0.082,0.038,0.04,0.043,0.575],[0.051,0.058,0.08,0.09,0.045,0.045,0.086,0.544],[0.043,0.048,0.076,0.062,0.036,0.044,0.114,0.578],[0.031,0.025,0.041,0.035,0.027,0.029,0.059,0.752],[0.056,0.046,0.048,0.034,0.013,0.026,0.059,0.717]],[[0.069,0.121,0.052,0.116,0.043,0.057,0.113,0.43],[0.047,0.076,0.052,0.053,0.028,0.03,0.032,0.683],[0.027,0.037,0.058,0.027,0.014,0.02,0.036,0.781],[0.039,0.052,0.034,0.1,0.035,0.033,0.03,0.677],[0.033,0.035,0.031,0.049,0.076,0.046,0.057,0.674],[0.061,0.045,0.041,0.046,0.053,0.087,0.08,0.589],[0.03,0.021,0.025,0.029,0.033,0.047,0.095,0.72],[0.027,0.016,0.02,0.015,0.009,0.015,0.024,0.873]]];
+
+  const p8Grid = document.getElementById('p8Grid');
+  const p8Read = document.getElementById('p8Read');
+  const p8Lay = document.getElementById('p8Lay');
+  const p8LayVal = document.getElementById('p8LayVal');
+  const p8Scale = document.getElementById('p8Scale');
+  const P8_WIX = [1, 2, 3, 4, 5, 6]; // the word tokens — [CLS]/[SEP] set aside, rows renormalized
+
+  function p8Matrix() {
+    const L = P8_LAYERS[Number(p8Lay.value) - 1];
+    const m = P8_WIX.map((r) => {
+      const row = P8_WIX.map((c) => L[r][c]);
+      const s = row.reduce((a, b) => a + b, 0);
+      return row.map((v) => v / s);
+    });
+    return { m, toks: P8_WIX.map((i) => P8_TOKENS[i]) };
+  }
+  function p8Draw() {
+    const { m, toks } = p8Matrix();
+    const n = toks.length;
+    const flat = m.flat();
+    const lo = Math.min(...flat), hi = Math.max(...flat);
+    p8Grid.style.gridTemplateColumns = `52px repeat(${n}, 1fr)`;
+    p8Grid.innerHTML = '';
+    p8Grid.appendChild(document.createElement('span'));
+    toks.forEach((t) => {
+      const l = document.createElement('div');
+      l.className = 'hmlab'; l.textContent = t;
+      p8Grid.appendChild(l);
+    });
+    m.forEach((row, r) => {
+      const rl = document.createElement('div');
+      rl.className = 'hmlab rowl'; rl.textContent = toks[r];
+      p8Grid.appendChild(rl);
+      const rowMax = Math.max(...row);
+      row.forEach((v, c) => {
+        const cell = document.createElement('div');
+        cell.className = 'hmcell' + (v === rowMax ? ' rowmax' : '');
+        cell.tabIndex = 0;
+        // colors stretched to this layer's range so differences pop; true value printed in the cell
+        const [cr, cg, cb] = viridisRGB((v - lo) / (hi - lo || 1));
+        cell.style.backgroundColor = `rgb(${cr},${cg},${cb})`;
+        cell.style.color = (0.299 * cr + 0.587 * cg + 0.114 * cb) > 150 ? '#182220' : '#F5F7F6';
+        cell.textContent = v.toFixed(2);
+        const msg = `${toks[r]} → ${toks[c]}  =  ${v.toFixed(2)}   (row spends 1.00 total)`;
+        cell.title = msg;
+        cell.addEventListener('mouseenter', () => { p8Read.textContent = msg; });
+        cell.addEventListener('focus', () => { p8Read.textContent = msg; });
+        p8Grid.appendChild(cell);
+      });
+    });
+    p8LayVal.textContent = p8Lay.value;
+    p8Scale.textContent = `colors stretched to this layer’s range (${lo.toFixed(2)}–${hi.toFixed(2)})`;
+  }
+  p8Lay.addEventListener('input', p8Draw);
+  p8Draw();
+</script>

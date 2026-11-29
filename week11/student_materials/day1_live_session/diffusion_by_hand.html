@@ -1,0 +1,1315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Diffusion, By Hand — Week 11</title>
+<style>
+:root{
+  --bg:#14131F; --panel:#1B1A29; --panel2:#211F33; --line:#2B2940;
+  --ink:#EDEAF6; --muted:#9B95BA;
+  --signal:#FFB84D; --signal-dim:#7A5A26;
+  --noise:#C86BFF; --noise-hot:#E05CFF; --noise-dim:#5A3A78;
+  --ok:#5FD6A2; --warn:#FF6B6B;
+  --mono:ui-monospace,'SF Mono',Consolas,'Cascadia Mono',monospace;
+  --sans:'Avenir Next','Segoe UI',system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:17px;overflow:hidden}
+button{font-family:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--signal);outline-offset:2px;border-radius:6px}
+
+/* ---------- header ---------- */
+.top{display:flex;align-items:center;justify-content:space-between;
+  padding:14px 26px 12px;border-bottom:1px solid var(--line);height:76px}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.22em;color:var(--muted)}
+h1{font-size:27px;font-weight:800;letter-spacing:.045em;margin-top:2px}
+h1 .accent{color:var(--signal)}
+.legend{display:flex;gap:10px;align-items:center}
+.chip{font-family:var(--mono);font-size:13px;padding:7px 13px;border-radius:999px;border:1px solid var(--line)}
+.chip.signal{color:var(--signal);border-color:var(--signal-dim)}
+.chip.noise{color:var(--noise);border-color:var(--noise-dim)}
+
+/* ---------- frame ---------- */
+.app{display:flex;height:calc(100% - 76px)}
+.rail{width:132px;border-right:1px solid var(--line);display:flex;flex-direction:column;padding:16px 10px;gap:8px}
+.tab{background:none;border:1px solid transparent;border-radius:12px;color:var(--muted);
+  padding:13px 8px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.tab b{font-family:var(--mono);font-size:21px;color:var(--muted)}
+.tab span{font-size:12.5px;letter-spacing:.14em;font-weight:700}
+.tab:hover{border-color:var(--line);color:var(--ink)}
+.tab.active{background:var(--panel);border-color:var(--line);color:var(--ink)}
+.tab.active b{color:var(--signal)}
+.railfoot{margin-top:auto;font-family:var(--mono);font-size:11px;color:var(--muted);text-align:center;line-height:1.6}
+
+main{flex:1;overflow:auto;padding:20px 26px}
+.stage{display:none;height:100%}
+.stage.active{display:block}
+.stagegrid{display:grid;grid-template-columns:minmax(430px,620px) minmax(330px,1fr);gap:24px;align-items:start}
+.canvaswrap{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;position:relative}
+canvas.big{width:100%;aspect-ratio:1/1;display:block;border-radius:10px;background:#0E0D17}
+.canvastag{position:absolute;top:22px;left:22px;font-family:var(--mono);font-size:12px;
+  letter-spacing:.14em;color:var(--muted);background:rgba(20,19,31,.75);padding:4px 9px;border-radius:6px}
+
+/* ---------- shared side column ---------- */
+.side{display:flex;flex-direction:column;gap:16px;max-width:560px}
+.bigread{display:flex;align-items:baseline;gap:16px;font-family:var(--mono)}
+.bigread .t{font-size:38px;font-weight:700}
+.bigread .sub{font-size:15px;color:var(--muted)}
+.mixwrap{display:flex;flex-direction:column;gap:6px}
+.mixbar{height:20px;border-radius:999px;background:var(--noise-dim);overflow:hidden;position:relative}
+.mixfill{height:100%;background:var(--signal);width:100%;transition:width .08s linear}
+.mixlabels{display:flex;justify-content:space-between;font-family:var(--mono);font-size:12px;color:var(--muted)}
+.mixlabels .l{color:var(--signal)} .mixlabels .r{color:var(--noise)}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+input[type=range]{flex:1 1 100%;accent-color:var(--signal);height:30px}
+.btn{background:var(--panel2);border:1px solid var(--line);color:var(--ink);
+  font-size:15.5px;font-weight:700;padding:11px 17px;border-radius:11px}
+.btn:hover{border-color:var(--signal-dim)}
+.btn.primary{background:var(--signal);color:#221803;border-color:var(--signal)}
+.btn.primary:hover{filter:brightness(1.06)}
+.btn:disabled{opacity:.38;cursor:not-allowed}
+.btn.toggled{border-color:var(--signal);color:var(--signal)}
+.caption{color:var(--muted);font-size:16.5px;line-height:1.55;min-height:52px}
+.caption b{color:var(--ink)}
+
+/* ---------- tab 2 ---------- */
+.gamehead{display:flex;align-items:center;justify-content:center;gap:16px;margin-bottom:12px}
+.roundlbl{font-family:var(--mono);font-size:15px;letter-spacing:.14em;color:var(--muted)}
+.splitwrap{display:grid;justify-content:center;grid-template-columns:auto;gap:14px;
+  --gsz:min(560px, calc(100vh - 330px), calc(100vw - 230px))}
+.splitwrap.keyed{grid-template-columns:auto auto;
+  --gsz:min(560px, calc(100vh - 330px), calc((100vw - 270px)/2))}
+#guessCanvas,#keyCanvas{width:var(--gsz);height:var(--gsz)}
+#tab-guess .caption{text-align:center}
+.labbar{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.nudgegrid{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;margin:0 auto;
+  width:min(470px, calc(100vh - 340px), calc(100vw - 230px))}
+.ncell{aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;border-radius:5px;
+  font-family:var(--mono);font-size:14px;cursor:pointer;position:relative;border:2px solid transparent}
+.ncell.sel{border-color:var(--signal)}
+.ncell.hit{border-color:var(--noise-hot)}
+.ncell .badge{position:absolute;right:3px;bottom:1px;font-size:11px;color:var(--noise-hot);font-weight:700}
+.keypanel{display:none;background:var(--panel);border:1px solid var(--noise-dim);border-radius:16px;padding:14px}
+.splitwrap.keyed .keypanel{display:block}
+.keypanel .canvastag{color:var(--noise)}
+
+/* ---------- tab 3 / 4 ---------- */
+.labgrid{display:grid;grid-template-columns:236px minmax(420px,620px) minmax(300px,1fr);gap:20px;align-items:start}
+.minipanel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.minipanel h3{font-family:var(--mono);font-size:12px;letter-spacing:.18em;color:var(--muted);font-weight:600}
+canvas.mini{width:100%;aspect-ratio:1/1;border-radius:8px;background:#0E0D17}
+canvas.spark{width:100%;height:56px;border-radius:8px;background:#0E0D17}
+.status{font-family:var(--mono);font-size:13px;color:var(--muted)}
+.status.ok{color:var(--ok)}
+.anatomy{display:flex;gap:8px;flex-wrap:wrap}
+.move{flex:1 1 30%;min-width:150px;background:var(--panel);border:1px solid var(--line);border-radius:11px;
+  padding:9px 11px;font-size:13.5px;color:var(--muted);line-height:1.45}
+.move b{display:block;font-family:var(--mono);font-size:11.5px;letter-spacing:.13em;margin-bottom:3px}
+.move.on{border-color:var(--signal);color:var(--ink)}
+.move.on b{color:var(--signal)}
+.move.dim{opacity:.42;border-style:dashed}
+.move .val{font-family:var(--mono);color:var(--noise)}
+.comparestrip{display:none;grid-template-columns:1fr 1fr;gap:12px}
+.comparestrip.show{display:grid}
+.comparestrip .cell{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+.comparestrip canvas{width:100%;aspect-ratio:1/1;border-radius:8px;background:#0E0D17}
+.comparestrip .lbl{font-family:var(--mono);font-size:12.5px;color:var(--muted);margin-top:7px;letter-spacing:.1em}
+
+/* ---------- tab 4 ---------- */
+.prompts{display:flex;gap:9px;flex-wrap:wrap}
+.prompt{background:var(--panel2);border:1.5px solid var(--line);color:var(--muted);
+  font-size:16px;font-weight:700;padding:10px 18px;border-radius:999px}
+.prompt.sel{border-color:var(--signal);color:var(--signal);background:rgba(255,184,77,.08)}
+.formula{font-family:var(--mono);font-size:17px;background:var(--panel);border:1px solid var(--line);
+  border-radius:11px;padding:13px 15px;line-height:1.6}
+.formula .fnoise{color:var(--noise)} .formula .fsig{color:var(--signal)} .formula .fs{color:var(--ok)}
+.zonelbl{font-family:var(--mono);font-size:14px;color:var(--muted)}
+.zonelbl b{color:var(--signal)}
+.pill{font-family:var(--mono);font-size:13px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.pill.ready{color:var(--ok);border-color:var(--ok)}
+.footnote{font-size:14.5px;color:var(--muted);border-left:3px solid var(--noise-dim);padding-left:12px;line-height:1.5}
+
+@media (prefers-reduced-motion: reduce){ .mixfill{transition:none} }
+</style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <div class="eyebrow">WEEK 11 · THE MACHINE THAT PAINTS</div>
+    <h1>DIFFUSION, <span class="accent">BY HAND</span></h1>
+  </div>
+  <div class="legend" aria-label="color legend used everywhere in this app">
+    <span class="chip signal">■ image / signal</span>
+    <span class="chip noise">■ noise</span>
+  </div>
+</header>
+
+<div class="app">
+  <nav class="rail" aria-label="lesson stages">
+    <button class="tab active" data-tab="wreck"><b>1</b><span>WRECK IT</span></button>
+    <button class="tab" data-tab="guess"><b>2</b><span>GUESS IT</span></button>
+    <button class="tab" data-tab="learn"><b>3</b><span>LEARN IT</span></button>
+    <button class="tab" data-tab="steer"><b>4</b><span>STEER IT</span></button>
+    <div class="railfoot">amber = image<br>violet = noise<br>everywhere<br><br>tabs 1–2: Day 1<br>tabs 3–4: under<br>the hood (extra)</div>
+  </nav>
+
+  <main>
+    <!-- ============ 1 · WRECK IT ============ -->
+    <section id="tab-wreck" class="stage active">
+      <div class="stagegrid">
+        <div class="canvaswrap">
+          <canvas id="wreckCanvas" class="big" width="512" height="512"></canvas>
+          <span class="canvastag">64 × 64 pixels — a grid of numbers</span>
+        </div>
+        <div class="side">
+          <div class="bigread"><span class="t" id="wreckT">t = 0</span><span class="sub" id="wreckPct">100% of the image survives</span></div>
+          <div class="mixwrap">
+            <div class="mixbar"><div class="mixfill" id="wreckMix"></div></div>
+            <div class="mixlabels"><span class="l">image share</span><span class="r">noise share</span></div>
+          </div>
+          <div class="mixwrap">
+            <canvas id="wreckHist" width="520" height="96" style="width:100%;height:96px;border-radius:8px;background:#0E0D17"></canvas>
+            <div class="mixlabels"><span class="r">the 4,096 pixel nudges — always a bell around zero</span><span class="l" id="histSigma">typical size ±0</span></div>
+          </div>
+          <div class="controls">
+            <input type="range" id="wreckSlider" min="0" max="1000" value="0" step="1" aria-label="noise level t">
+            <button class="btn primary" id="wreckPlay">▶ Wreck it</button>
+            <button class="btn" id="wreckJump">⚡ Jump straight to t = 760</button>
+            <button class="btn" id="wreckNew">↻ New noise pattern</button>
+          </div>
+          <p class="caption" id="wreckCap">Slide t to pour in noise. Destroying takes a recipe, not a brain.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 2 · GUESS IT ============ -->
+    <section id="tab-guess" class="stage">
+      <div class="gamehead">
+        <span class="roundlbl" id="roundLbl">ROUND 1 / 5</span>
+        <button class="btn primary" id="guessClearer">Clearer</button>
+        <button class="btn" id="guessReveal">Reveal</button>
+        <button class="btn" id="guessKey">Show the answer key</button>
+        <button class="btn" id="guessNext">Next round ▸</button>
+        <button class="btn" id="labToggle">Nudge lab</button>
+      </div>
+      <div id="nudgeLab" hidden>
+        <div class="labbar">
+          <span class="roundlbl">FIX THE NUDGES — click a cell, then adjust</span>
+          <button class="btn" id="nAdj-10">−10</button>
+          <button class="btn" id="nAdj-1">−1</button>
+          <button class="btn" id="nAdj1">+1</button>
+          <button class="btn" id="nAdj10">+10</button>
+          <button class="btn" id="nFlood">Fog every pixel</button>
+          <button class="btn" id="nReveal">Reveal the answer key</button>
+          <button class="btn" id="nReset">Reset</button>
+        </div>
+        <div class="nudgegrid" id="nudgeGrid"></div>
+        <p class="caption" id="nudgeCap" style="text-align:center;margin-top:10px">Four cells in this
+        picture got a random nudge. Find them and nudge them back — match the neighbors.</p>
+      </div>
+      <div class="splitwrap" id="guessSplit">
+        <div class="canvaswrap">
+          <canvas id="guessCanvas" class="big" width="512" height="512"></canvas>
+          <span class="canvastag" id="guessTag">t = 870 — what is it?</span>
+        </div>
+        <div class="keypanel canvaswrap">
+          <canvas id="keyCanvas" class="big" width="512" height="512"></canvas>
+          <span class="canvastag">the exact noise we poured in (ε)</span>
+        </div>
+      </div>
+      <p class="caption" id="guessCap" style="margin-top:12px">Shout your guess. Then we'll ask a stranger question: never mind the picture — <b>point at the noise.</b></p>
+    </section>
+
+    <!-- ============ 3 · LEARN IT ============ -->
+    <section id="tab-learn" class="stage">
+      <div class="labgrid">
+        <div class="minipanel">
+          <h3>THE TRAINING SET — 2,000 DOTS</h3>
+          <canvas id="dataCanvas" class="mini" width="212" height="212"></canvas>
+          <button class="btn" id="fogOneBtn">Fog one dot</button>
+          <button class="btn primary" id="trainBtn">Train the nudge-guesser</button>
+          <canvas id="sparkCanvas" class="spark" width="212" height="56"></canvas>
+          <div class="status" id="trainStatus">untrained — it knows nothing</div>
+          <button class="btn" id="resetTrainBtn">↺ Reset training</button>
+        </div>
+        <div class="canvaswrap">
+          <canvas id="learnCanvas" class="big" width="620" height="620"></canvas>
+          <span class="canvastag" id="learnTag">700 dots of pure static</span>
+        </div>
+        <div class="side">
+          <div class="bigread"><span class="t" id="learnT">t = 60 / 60</span></div>
+          <div class="mixwrap">
+            <div class="mixbar"><div class="mixfill" id="learnMix" style="width:0%"></div></div>
+            <div class="mixlabels"><span class="l">image share</span><span class="r">noise share</span></div>
+          </div>
+          <div class="anatomy" id="anatomyLearn">
+            <div class="move" id="mv1"><b>① ASK THE GUESSER</b>"where's the fog in each dot right now?" → its nudge guess</div>
+            <div class="move" id="mv2"><b>② SUBTRACT A SLICE</b>push the numbers back a fraction of the guess — one small step cleaner</div>
+            <div class="move" id="mv3"><b>③ SPRINKLE BACK</b>add fresh, smaller fog · <span class="val" id="sigmaVal">size —</span></div>
+          </div>
+          <div class="controls">
+            <button class="btn primary" id="paintBtn" disabled>▶ Paint from static</button>
+            <button class="btn" id="stepBtn" disabled>⏭ One step</button>
+            <button class="btn" id="rerollBtn" disabled>↻ Re-roll static</button>
+            <button class="btn" id="jumpBtn" disabled>⚡ One giant jump</button>
+          </div>
+          <div class="controls">
+            <button class="btn" id="ghostBtn" disabled>Ghost guess: OFF</button>
+            <button class="btn toggled" id="jiggleBtn" disabled>Sprinkle-back: ON</button>
+            <button class="btn" id="speedBtn">Speed: Narrate</button>
+          </div>
+          <div class="comparestrip" id="compareStrip">
+            <div class="cell"><canvas id="cmpJump" width="240" height="240"></canvas><div class="lbl">1 GIANT JUMP</div></div>
+            <div class="cell"><canvas id="cmpFull" width="240" height="240"></canvas><div class="lbl">60 SMALL STEPS</div></div>
+          </div>
+          <p class="caption" id="learnCap">First, train it. Every rep: <b>(fogged dot, fog level) → guess the drift.</b> Answer keys free — we made the drift.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 4 · STEER IT ============ -->
+    <section id="tab-steer" class="stage">
+      <div class="labgrid">
+        <div class="minipanel">
+          <h3>THE CAPTION</h3>
+          <div class="prompts">
+            <button class="prompt sel" data-lab="1">ring</button>
+            <button class="prompt" data-lab="3">heart</button>
+            <button class="prompt" data-lab="2">moons</button>
+            <button class="prompt" data-lab="0">spiral</button>
+          </div>
+          <h3 style="margin-top:8px">GUIDANCE s = <span id="gVal" style="color:var(--signal)">1.5</span></h3>
+          <input type="range" id="gSlider" min="0" max="6" step="0.5" value="1.5" aria-label="guidance scale">
+          <div class="zonelbl" id="gZone"><b>lean in</b> — follow the caption firmly</div>
+          <span class="pill" id="condPill">caption model: warming up… 0%</span>
+        </div>
+        <div class="canvaswrap">
+          <canvas id="steerCanvas" class="big" width="620" height="620"></canvas>
+          <span class="canvastag" id="steerTag">pure static, awaiting words</span>
+        </div>
+        <div class="side">
+          <div class="formula" id="cfgFormula">
+            <span class="fsig">nudge guess</span> &nbsp;=&nbsp; <span class="fnoise">blank</span> &nbsp;+&nbsp; <span class="fs">s</span> · ( <span class="fsig">“ring”</span> − <span class="fnoise">blank</span> )
+          </div>
+          <div class="bigread"><span class="t" id="steerT">t = 60 / 60</span></div>
+          <div class="mixwrap">
+            <div class="mixbar"><div class="mixfill" id="steerMix" style="width:0%"></div></div>
+            <div class="mixlabels"><span class="l">image share</span><span class="r">noise share</span></div>
+          </div>
+          <div class="controls">
+            <button class="btn primary" id="steerBtn" disabled>▶ Paint what I asked for</button>
+            <button class="btn" id="steerReroll" disabled>↻ Re-roll static</button>
+          </div>
+          <p class="caption" id="steerCap">Two predictions every step — one with your words, one blank — then push in the direction your words suggest. That push, times <b>s</b>, is the whole steering wheel.</p>
+          <p class="footnote">Stable Diffusion's <b>guidance_scale</b> is this same s (different units — its default 7.5 ≈ our “lean in” zone). A <b>negative prompt</b> is the same trick aimed away: swap the blank answer for the <b>“watermark, text”</b> answer and push <i>away from</i> it.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+/* ============ DIFFUSION CORE (UI-free, testable) ============ */
+'use strict';
+
+/* ---- seedable RNG (mulberry32) + gaussian ---- */
+function makeRng(seed){
+  let a = seed >>> 0;
+  const u = () => {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  let spare = null;
+  const g = () => {
+    if (spare !== null){ const s = spare; spare = null; return s; }
+    let u1 = 0, u2 = 0;
+    do { u1 = u(); } while (u1 <= 1e-12);
+    u2 = u();
+    const r = Math.sqrt(-2 * Math.log(u1)), th = 2 * Math.PI * u2;
+    spare = r * Math.sin(th);
+    return r * Math.cos(th);
+  };
+  return { uniform: u, gauss: g };
+}
+
+/* ---- scaled-linear beta schedule, abar rebuilt from betas (self-consistent) ---- */
+function makeSchedule(T, betaMin = 0.0015, betaMax = 0.16){
+  const beta = new Float64Array(T + 1);   // beta[1..T]
+  const alpha = new Float64Array(T + 1);
+  const abar = new Float64Array(T + 1);   // abar[0] = 1
+  abar[0] = 1;
+  for (let t = 1; t <= T; t++){
+    beta[t] = betaMin + (betaMax - betaMin) * ((t - 1) / Math.max(1, T - 1));
+    alpha[t] = 1 - beta[t];
+    abar[t] = abar[t - 1] * alpha[t];
+  }
+  const sqrtAbar = new Float64Array(T + 1), sqrtOneMinusAbar = new Float64Array(T + 1);
+  for (let t = 0; t <= T; t++){
+    sqrtAbar[t] = Math.sqrt(abar[t]);
+    sqrtOneMinusAbar[t] = Math.sqrt(1 - abar[t]);
+  }
+  const postSigma = new Float64Array(T + 1); // sqrt of posterior variance beta~_t
+  for (let t = 1; t <= T; t++){
+    const bt = beta[t] * (1 - abar[t - 1]) / (1 - abar[t]);
+    postSigma[t] = Math.sqrt(Math.max(bt, 0));
+  }
+  return { T, abar, beta, alpha, sqrtAbar, sqrtOneMinusAbar, postSigma };
+}
+
+/* ---- xy Fourier features: 3 freqs x sin/cos x 2 coords = 12 dims ---- */
+const XY_FEATS = 12;
+const XY_OMEGA = [0.7, 1.8, 4.5];
+function xyFeatures(px, py, out, off){
+  let k = off;
+  for (const w of XY_OMEGA){ out[k++] = Math.sin(w * px); out[k++] = Math.cos(w * px); }
+  for (const w of XY_OMEGA){ out[k++] = Math.sin(w * py); out[k++] = Math.cos(w * py); }
+}
+
+/* ---- timestep features: 4 sin/cos pairs = 8 dims ---- */
+const T_FEATS = 8;
+function tFeatures(t, T, out, off){
+  const x = t / T;
+  const ks = [1, 2, 4, 8];
+  for (let i = 0; i < 4; i++){
+    out[off + 2 * i]     = Math.sin(2 * Math.PI * ks[i] * x);
+    out[off + 2 * i + 1] = Math.cos(2 * Math.PI * ks[i] * x);
+  }
+}
+
+/* ---- tiny MLP: in -> H tanh -> H tanh -> 2, trained with Adam ---- */
+function makeMLP(inDim, H, rng){
+  const zeros = (n) => new Float64Array(n);
+  const init = (n, fan) => {
+    const a = new Float64Array(n), sd = Math.sqrt(2 / fan);
+    for (let i = 0; i < n; i++) a[i] = rng.gauss() * sd;
+    return a;
+  };
+  const p = {
+    W1: init(H * inDim, inDim), b1: zeros(H),
+    W2: init(H * H, H),         b2: zeros(H),
+    W3: init(2 * H, H),         b3: zeros(2),
+  };
+  const g = {}; const m = {}; const v = {};
+  for (const k of Object.keys(p)){ g[k] = zeros(p[k].length); m[k] = zeros(p[k].length); v[k] = zeros(p[k].length); }
+
+  // forward one sample; buffers reused
+  const z1 = zeros(H), h1 = zeros(H), z2 = zeros(H), h2 = zeros(H), out = zeros(2);
+  function forward(x){ // x: Float64Array(inDim)
+    for (let i = 0; i < H; i++){
+      let s = p.b1[i]; const row = i * inDim;
+      for (let j = 0; j < inDim; j++) s += p.W1[row + j] * x[j];
+      z1[i] = s; h1[i] = Math.tanh(s);
+    }
+    for (let i = 0; i < H; i++){
+      let s = p.b2[i]; const row = i * H;
+      for (let j = 0; j < H; j++) s += p.W2[row + j] * h1[j];
+      z2[i] = s; h2[i] = Math.tanh(s);
+    }
+    for (let i = 0; i < 2; i++){
+      let s = p.b3[i]; const row = i * H;
+      for (let j = 0; j < H; j++) s += p.W3[row + j] * h2[j];
+      out[i] = s;
+    }
+    return out;
+  }
+
+  const dh2 = zeros(H), dz2 = zeros(H), dh1 = zeros(H), dz1 = zeros(H);
+  function backward(x, dOut){ // accumulate grads for one sample
+    for (let i = 0; i < 2; i++){
+      const row = i * H, d = dOut[i];
+      for (let j = 0; j < H; j++) g.W3[row + j] += d * h2[j];
+      g.b3[i] += d;
+    }
+    for (let j = 0; j < H; j++){
+      let s = 0;
+      for (let i = 0; i < 2; i++) s += p.W3[i * H + j] * dOut[i];
+      dh2[j] = s; dz2[j] = s * (1 - h2[j] * h2[j]);
+    }
+    for (let i = 0; i < H; i++){
+      const row = i * H, d = dz2[i];
+      for (let j = 0; j < H; j++) g.W2[row + j] += d * h1[j];
+      g.b2[i] += d;
+    }
+    for (let j = 0; j < H; j++){
+      let s = 0;
+      for (let i = 0; i < H; i++) s += p.W2[i * H + j] * dz2[i];
+      dh1[j] = s; dz1[j] = s * (1 - h1[j] * h1[j]);
+    }
+    for (let i = 0; i < H; i++){
+      const row = i * inDim, d = dz1[i];
+      for (let j = 0; j < inDim; j++) g.W1[row + j] += d * x[j];
+      g.b1[i] += d;
+    }
+  }
+
+  let step = 0;
+  function adam(lr){
+    step++;
+    const b1c = 1 - Math.pow(0.9, step), b2c = 1 - Math.pow(0.999, step), eps = 1e-8;
+    for (const k of Object.keys(p)){
+      const P = p[k], G = g[k], M = m[k], V = v[k];
+      for (let i = 0; i < P.length; i++){
+        M[i] = 0.9 * M[i] + 0.1 * G[i];
+        V[i] = 0.999 * V[i] + 0.001 * G[i] * G[i];
+        P[i] -= lr * (M[i] / b1c) / (Math.sqrt(V[i] / b2c) + eps);
+        G[i] = 0;
+      }
+    }
+  }
+  return { inDim, H, forward, backward, adam };
+}
+
+/* ---- datasets in ~N(0,1) scale; label conventions for cond model ---- */
+function standardize(pts){
+  let mx = 0, my = 0;
+  for (const [x, y] of pts){ mx += x; my += y; }
+  mx /= pts.length; my /= pts.length;
+  let sx = 0, sy = 0;
+  for (const [x, y] of pts){ sx += (x - mx) ** 2; sy += (y - my) ** 2; }
+  sx = Math.sqrt(sx / pts.length); sy = Math.sqrt(sy / pts.length);
+  const s = Math.max(sx, sy) || 1;
+  return pts.map(([x, y]) => [(x - mx) / s, (y - my) / s]);
+}
+function dataSpiral(n, rng){
+  const pts = [];
+  for (let i = 0; i < n; i++){
+    const u = rng.uniform(), th = u * 3.4 * Math.PI, r = 0.25 + 2.1 * u;
+    pts.push([r * Math.cos(th) + rng.gauss() * 0.05, r * Math.sin(th) + rng.gauss() * 0.05]);
+  }
+  return standardize(pts);
+}
+function dataRing(n, rng){
+  const pts = [];
+  for (let i = 0; i < n; i++){
+    const th = rng.uniform() * 2 * Math.PI, r = 1 + rng.gauss() * 0.06;
+    pts.push([r * Math.cos(th), r * Math.sin(th)]);
+  }
+  return standardize(pts);
+}
+function dataMoons(n, rng){
+  const pts = [];
+  for (let i = 0; i < n; i++){
+    const th = rng.uniform() * Math.PI;
+    if (i % 2 === 0) pts.push([Math.cos(th) + rng.gauss() * 0.06, Math.sin(th) + rng.gauss() * 0.06]);
+    else pts.push([1 - Math.cos(th) + rng.gauss() * 0.06, 0.5 - Math.sin(th) + rng.gauss() * 0.06]);
+  }
+  return standardize(pts);
+}
+function dataHeart(n, rng){
+  const pts = [];
+  for (let i = 0; i < n; i++){
+    const th = rng.uniform() * 2 * Math.PI;
+    const x = 16 * Math.sin(th) ** 3;
+    const y = 13 * Math.cos(th) - 5 * Math.cos(2 * th) - 2 * Math.cos(3 * th) - Math.cos(4 * th);
+    pts.push([x / 16 + rng.gauss() * 0.05, y / 16 + rng.gauss() * 0.05]);
+  }
+  return standardize(pts);
+}
+
+/* ---- trainers ---- */
+// Unconditional: input = [x, y, tfeats(8)]
+function makeUncondTrainer(data, sched, rng, H = 64){
+  const inDim = 2 + XY_FEATS + T_FEATS;
+  const net = makeMLP(inDim, H, rng);
+  const tTab = new Float64Array((sched.T + 1) * T_FEATS);
+  for (let t = 0; t <= sched.T; t++) tFeatures(t, sched.T, tTab, t * T_FEATS);
+  const putT = (t, buf) => { const o = t * T_FEATS; for (let i = 0; i < T_FEATS; i++) buf[2 + XY_FEATS + i] = tTab[o + i]; };
+  const x = new Float64Array(inDim), dOut = new Float64Array(2), eps = new Float64Array(2);
+  function trainSteps(nSteps, batch = 128, lr = 2e-3){
+    let lossAcc = 0;
+    for (let s = 0; s < nSteps; s++){
+      let L = 0;
+      for (let b = 0; b < batch; b++){
+        const p0 = data[(rng.uniform() * data.length) | 0];
+        const t = 1 + ((rng.uniform() * sched.T) | 0);
+        eps[0] = rng.gauss(); eps[1] = rng.gauss();
+        x[0] = sched.sqrtAbar[t] * p0[0] + sched.sqrtOneMinusAbar[t] * eps[0];
+        x[1] = sched.sqrtAbar[t] * p0[1] + sched.sqrtOneMinusAbar[t] * eps[1];
+        xyFeatures(x[0], x[1], x, 2);
+        putT(t, x);
+        const out = net.forward(x);
+        const d0 = out[0] - eps[0], d1 = out[1] - eps[1];
+        L += 0.5 * (d0 * d0 + d1 * d1);
+        dOut[0] = d0 / batch; dOut[1] = d1 / batch;
+        net.backward(x, dOut);
+      }
+      net.adam(lr);
+      lossAcc += L / batch;
+    }
+    return lossAcc / nSteps;
+  }
+  function predict(px, py, t, out){ // out: Float64Array(2)
+    x[0] = px; x[1] = py; xyFeatures(px, py, x, 2); putT(t, x);
+    const o = net.forward(x); out[0] = o[0]; out[1] = o[1];
+  }
+  return { net, trainSteps, predict };
+}
+
+// Conditional: input = [x, y, tfeats(8), onehot(K+1)] — last class = null token
+function makeCondTrainer(dataByClass, sched, rng, H = 64, pDrop = 0.12){
+  const K = dataByClass.length;
+  const inDim = 2 + XY_FEATS + T_FEATS + K + 1;
+  const net = makeMLP(inDim, H, rng);
+  const tTab = new Float64Array((sched.T + 1) * T_FEATS);
+  for (let t = 0; t <= sched.T; t++) tFeatures(t, sched.T, tTab, t * T_FEATS);
+  const putT = (t, buf) => { const o = t * T_FEATS; for (let i = 0; i < T_FEATS; i++) buf[2 + XY_FEATS + i] = tTab[o + i]; };
+  const x = new Float64Array(inDim), dOut = new Float64Array(2), eps = new Float64Array(2);
+  const LAB_AMP = 2.0; // stronger label signal into layer 1
+  function setLabel(lab){ // lab in [0..K] where K = null
+    for (let i = 0; i < K + 1; i++) x[2 + XY_FEATS + T_FEATS + i] = (i === lab) ? LAB_AMP : 0;
+  }
+  function trainSteps(nSteps, batch = 128, lr = 2e-3){
+    let lossAcc = 0;
+    for (let s = 0; s < nSteps; s++){
+      let L = 0;
+      for (let b = 0; b < batch; b++){
+        const c = (rng.uniform() * K) | 0;
+        const arr = dataByClass[c];
+        const p0 = arr[(rng.uniform() * arr.length) | 0];
+        const t = 1 + ((rng.uniform() * sched.T) | 0);
+        eps[0] = rng.gauss(); eps[1] = rng.gauss();
+        x[0] = sched.sqrtAbar[t] * p0[0] + sched.sqrtOneMinusAbar[t] * eps[0];
+        x[1] = sched.sqrtAbar[t] * p0[1] + sched.sqrtOneMinusAbar[t] * eps[1];
+        xyFeatures(x[0], x[1], x, 2);
+        putT(t, x);
+        setLabel(rng.uniform() < pDrop ? K : c);
+        const out = net.forward(x);
+        const d0 = out[0] - eps[0], d1 = out[1] - eps[1];
+        L += 0.5 * (d0 * d0 + d1 * d1);
+        dOut[0] = d0 / batch; dOut[1] = d1 / batch;
+        net.backward(x, dOut);
+      }
+      net.adam(lr);
+      lossAcc += L / batch;
+    }
+    return lossAcc / nSteps;
+  }
+  function predict(px, py, t, lab, out){
+    x[0] = px; x[1] = py; xyFeatures(px, py, x, 2); putT(t, x); setLabel(lab);
+    const o = net.forward(x); out[0] = o[0]; out[1] = o[1];
+  }
+  return { net, K, trainSteps, predict };
+}
+
+/* ---- ancestral (DDPM) sampling over a cloud of points ----
+   opts: { noiseBack:true, guidance:null | {label, scale, K} , trackX0:false }
+   One reverse step for every point; mutates pts in place; returns x0hat array if tracked. */
+function reverseStep(pts, t, sched, predictFn, rng, opts){
+  const nb = opts.noiseBack !== false;
+  const eHat = new Float64Array(2), eU = new Float64Array(2);
+  const x0 = opts.trackX0 ? new Float64Array(pts.length * 2) : null;
+  const sA = sched.sqrtAbar[t], sO = sched.sqrtOneMinusAbar[t];
+  const coef = sched.beta[t] / sO, inv = 1 / Math.sqrt(sched.alpha[t]);
+  for (let i = 0; i < pts.length; i++){
+    const p = pts[i];
+    if (opts.guidance){
+      const gz = opts.guidance;
+      predictFn(p[0], p[1], t, gz.K, eU);        // null-token prediction
+      predictFn(p[0], p[1], t, gz.label, eHat);  // prompted prediction
+      eHat[0] = eU[0] + gz.scale * (eHat[0] - eU[0]);
+      eHat[1] = eU[1] + gz.scale * (eHat[1] - eU[1]);
+    } else {
+      predictFn(p[0], p[1], t, eHat);
+    }
+    if (x0){
+      x0[2 * i]     = (p[0] - sO * eHat[0]) / sA;
+      x0[2 * i + 1] = (p[1] - sO * eHat[1]) / sA;
+    }
+    let nx = inv * (p[0] - coef * eHat[0]);
+    let ny = inv * (p[1] - coef * eHat[1]);
+    if (t > 1 && nb){
+      nx += sched.postSigma[t] * rng.gauss();
+      ny += sched.postSigma[t] * rng.gauss();
+    }
+    p[0] = nx; p[1] = ny;
+  }
+  return x0;
+}
+
+/* one-shot x0 estimate from pure noise at t = T (the "giant jump") */
+function giantJump(pts, sched, predictFn){
+  const t = sched.T, eHat = new Float64Array(2);
+  const sA = sched.sqrtAbar[t], sO = sched.sqrtOneMinusAbar[t];
+  for (const p of pts){
+    predictFn(p[0], p[1], t, eHat);
+    p[0] = (p[0] - sO * eHat[0]) / sA;
+    p[1] = (p[1] - sO * eHat[1]) / sA;
+  }
+}
+
+
+/* ================= APP LAYER ================= */
+
+/* ---------- 64x64 pixel art scenes ---------- */
+const ART = 64;
+function makeCanvasArt(painter){
+  // returns Float64Array(ART*ART*3) in [-1, 1]
+  const a = new Float64Array(ART * ART * 3);
+  const set = (x, y, r, g, b) => {
+    if (x < 0 || y < 0 || x >= ART || y >= ART) return;
+    const i = (y * ART + x) * 3;
+    a[i] = r / 127.5 - 1; a[i + 1] = g / 127.5 - 1; a[i + 2] = b / 127.5 - 1;
+  };
+  const rect = (x0, y0, x1, y1, c) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) set(x, y, c[0], c[1], c[2]); };
+  const disc = (cx, cy, r, c) => { for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) if ((x - cx) ** 2 + (y - cy) ** 2 <= r * r) set(x, y, c[0], c[1], c[2]); };
+  const tri = (p1, p2, p3, c) => {
+    const sgn = (a1, a2, a3) => (a1[0] - a3[0]) * (a2[1] - a3[1]) - (a2[0] - a3[0]) * (a1[1] - a3[1]);
+    const xs = [p1[0], p2[0], p3[0]], ys = [p1[1], p2[1], p3[1]];
+    for (let y = Math.min(...ys); y <= Math.max(...ys); y++)
+      for (let x = Math.min(...xs); x <= Math.max(...xs); x++){
+        const d1 = sgn([x, y], p1, p2), d2 = sgn([x, y], p2, p3), d3 = sgn([x, y], p3, p1);
+        const neg = (d1 < 0) || (d2 < 0) || (d3 < 0), pos = (d1 > 0) || (d2 > 0) || (d3 > 0);
+        if (!(neg && pos)) set(x, y, c[0], c[1], c[2]);
+      }
+  };
+  painter({ set, rect, disc, tri });
+  return a;
+}
+const SKY = [46, 58, 110], SUN = [255, 196, 87], SEA = [30, 92, 120], HULLC = [180, 70, 60],
+      SAIL = [240, 234, 220], WALL = [222, 196, 150], ROOF = [170, 60, 55], GRASS = [58, 120, 70],
+      NIGHT = [24, 28, 60], FISHC = [255, 158, 64], MUGC = [200, 90, 80], STEAM = [230, 230, 240],
+      UMB = [220, 80, 90], ROCK = [225, 225, 235], FLAME = [255, 140, 50];
+const SCENES = {
+  boat: makeCanvasArt(({rect, disc, tri}) => {
+    rect(0, 0, 63, 40, SKY); rect(0, 41, 63, 63, SEA);
+    disc(50, 12, 8, SUN);
+    tri([16, 40], [46, 40], [40, 47], HULLC); rect(16, 40, 44, 41, HULLC);
+    rect(30, 12, 31, 39, [90, 70, 55]);
+    tri([32, 13], [32, 38], [50, 38], SAIL); tri([29, 16], [29, 38], [15, 38], SAIL);
+    rect(0, 47, 63, 48, [60, 130, 160]); rect(0, 55, 63, 56, [60, 130, 160]);
+  }),
+  house: makeCanvasArt(({rect, disc, tri}) => {
+    rect(0, 0, 63, 45, SKY); disc(11, 11, 7, SUN); rect(0, 46, 63, 63, GRASS);
+    rect(20, 28, 46, 46, WALL); tri([16, 28], [50, 28], [33, 13], ROOF);
+    rect(30, 36, 36, 46, [110, 70, 45]); rect(23, 32, 27, 36, [140, 200, 230]); rect(39, 32, 43, 36, [140, 200, 230]);
+  }),
+  fish: makeCanvasArt(({rect, disc, tri}) => {
+    rect(0, 0, 63, 63, [20, 60, 105]);
+    disc(30, 32, 13, FISHC); tri([42, 32], [54, 22], [54, 42], FISHC);
+    disc(24, 29, 2, [20, 20, 30]); tri([26, 32], [34, 26], [34, 38], [230, 120, 40]);
+    disc(12, 14, 2, [180, 220, 240]); disc(9, 22, 2, [180, 220, 240]); disc(14, 8, 1, [180, 220, 240]);
+  }),
+  mug: makeCanvasArt(({rect, disc}) => {
+    rect(0, 0, 63, 63, NIGHT);
+    rect(18, 26, 42, 52, MUGC); disc(46, 36, 7, MUGC); disc(46, 36, 4, NIGHT);
+    rect(18, 26, 42, 29, [120, 60, 55]);
+    rect(24, 12, 25, 20, STEAM); rect(30, 8, 31, 18, STEAM); rect(36, 12, 37, 20, STEAM);
+  }),
+  umbrella: makeCanvasArt(({rect, disc, tri}) => {
+    rect(0, 0, 63, 63, [36, 42, 76]);
+    disc(32, 30, 20, UMB); rect(12, 30, 52, 63, [36, 42, 76]);
+    tri([12, 30], [52, 30], [32, 34], UMB);
+    rect(31, 30, 32, 52, [200, 200, 210]); disc(35, 53, 4, [200, 200, 210]); disc(35, 53, 2, [36, 42, 76]); rect(31, 49, 39, 53, [36, 42, 76]);
+    for (let i = 0; i < 9; i++){ const x = 5 + i * 7; rect(x, 4 + (i % 3) * 4, x, 8 + (i % 3) * 4, [150, 170, 220]); }
+  }),
+  rocket: makeCanvasArt(({rect, disc, tri}) => {
+    rect(0, 0, 63, 63, [16, 16, 38]);
+    disc(10, 10, 1, STEAM); disc(52, 8, 1, STEAM); disc(45, 50, 1, STEAM); disc(8, 44, 1, STEAM); disc(56, 30, 1, STEAM);
+    rect(27, 18, 37, 44, ROCK); tri([27, 18], [37, 18], [32, 6], [220, 80, 80]);
+    disc(32, 27, 3, [90, 160, 220]);
+    tri([27, 44], [27, 34], [20, 46], [220, 80, 80]); tri([37, 44], [37, 34], [44, 46], [220, 80, 80]);
+    tri([28, 45], [36, 45], [32, 58], FLAME); tri([30, 45], [34, 45], [32, 52], [255, 220, 120]);
+  }),
+};
+
+/* ---------- image-side forward process ---------- */
+const IMG_T = 1000;
+const IMG_SCHED = (() => {
+  const abar = new Float64Array(IMG_T + 1); abar[0] = 1;
+  for (let t = 1; t <= IMG_T; t++){
+    const b = 0.0001 + (0.02 - 0.0001) * ((t - 1) / (IMG_T - 1));
+    abar[t] = abar[t - 1] * (1 - b);
+  }
+  return abar;
+})();
+function drawNoisy(ctx2d, art, epsField, t, tintNoiseOnly = false){
+  const sA = Math.sqrt(IMG_SCHED[t]), sO = Math.sqrt(1 - IMG_SCHED[t]);
+  const img = ctx2d.createImageData(ART, ART);
+  for (let i = 0; i < ART * ART; i++){
+    for (let c = 0; c < 3; c++){
+      let v;
+      if (tintNoiseOnly){
+        const n = epsField[i * 3 + c];
+        v = 127.5 + 55 * n; // grayscale-ish of the noise
+      } else {
+        v = 127.5 * (1 + sA * art[i * 3 + c] + sO * epsField[i * 3 + c]);
+      }
+      img.data[i * 4 + c] = Math.max(0, Math.min(255, v));
+    }
+    if (tintNoiseOnly){ // violet tint the answer key
+      img.data[i * 4] = Math.min(255, img.data[i * 4] * 0.95 + 25);
+      img.data[i * 4 + 2] = Math.min(255, img.data[i * 4 + 2] * 0.95 + 45);
+    }
+    img.data[i * 4 + 3] = 255;
+  }
+  const off = drawNoisy._off || (drawNoisy._off = new OffscreenCanvas(ART, ART));
+  off.getContext('2d').putImageData(img, 0, 0);
+  ctx2d.imageSmoothingEnabled = false;
+  ctx2d.clearRect(0, 0, ctx2d.canvas.width, ctx2d.canvas.height);
+  ctx2d.drawImage(off, 0, 0, ctx2d.canvas.width, ctx2d.canvas.height);
+}
+function freshEps(rng){ const e = new Float64Array(ART * ART * 3); for (let i = 0; i < e.length; i++) e[i] = rng.gauss(); return e; }
+
+/* ---------- shared helpers ---------- */
+const $ = (id) => document.getElementById(id);
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const appRng = makeRng(20260803);
+
+/* ---------- TAB 1 · WRECK IT ---------- */
+const wreck = { t: 0, eps: freshEps(appRng), playing: false, ctx: $('wreckCanvas').getContext('2d') };
+function wreckCaption(t){
+  if (t < 60) return 'Barely touched. Slide further — this is the <b>forward process</b>: a recipe, not a brain.';
+  if (t < 430) return 'Wrecked but readable. <b>Structure is stubborn</b> — shapes survive long after pixels are trashed.';
+  if (t < 860) return 'A ghost of a picture. Could you still say <i>which speckles don\u2019t belong?</i>';
+  return 'Pure static. The boat\u2019s information is gone — <b>this end of the slider is where painting will begin.</b>';
+}
+function drawNudgeBell(t){
+  const c = $('wreckHist').getContext('2d'), W = c.canvas.width, H = c.canvas.height;
+  const sO = Math.sqrt(1 - IMG_SCHED[t]);
+  const BINS = 41, RANGE = 330, bins = new Array(BINS).fill(0);
+  for (let i = 0; i < wreck.eps.length; i += 3){
+    const v = 127.5 * sO * wreck.eps[i];
+    const b = Math.floor(((v + RANGE) / (2 * RANGE)) * BINS);
+    if (b >= 0 && b < BINS) bins[b]++;
+  }
+  const mx = Math.max(...bins, 1);
+  c.clearRect(0, 0, W, H);
+  const bw = W / BINS;
+  c.fillStyle = '#C86BFF';
+  for (let b = 0; b < BINS; b++){
+    const h = (bins[b] / mx) * (H - 12);
+    c.fillRect(b * bw + 1, H - h, bw - 2, h);
+  }
+  c.fillStyle = '#FFB84D';                       // zero line — the bell's center
+  c.fillRect(W / 2 - 1.5, 0, 3, H);
+  $('histSigma').textContent = 'typical size ±' + Math.round(127.5 * sO);
+}
+function wreckRender(){
+  drawNoisy(wreck.ctx, SCENES.boat, wreck.eps, wreck.t);
+  drawNudgeBell(wreck.t);
+  $('wreckT').textContent = 't = ' + wreck.t;
+  const share = IMG_SCHED[wreck.t];
+  $('wreckPct').textContent = Math.round(100 * share) + '% of the image survives';
+  $('wreckMix').style.width = (100 * share) + '%';
+  $('wreckCap').innerHTML = wreckCaption(wreck.t);
+  $('wreckSlider').value = wreck.t;
+}
+$('wreckSlider').addEventListener('input', (e) => { wreck.playing = false; wreck.t = +e.target.value; wreckRender(); });
+$('wreckJump').addEventListener('click', () => { wreck.playing = false; wreck.t = 760; wreckRender();
+  $('wreckCap').innerHTML = 'One formula reached t = 760 <b>directly — no loop needed.</b> Remember this; it\u2019s why training is cheap.'; });
+$('wreckNew').addEventListener('click', () => { wreck.eps = freshEps(appRng); wreckRender();
+  $('wreckCap').innerHTML = 'Same noise <b>level</b>, brand-new noise <b>pattern</b>. The schedule fixes how much; chance decides which speckles.'; });
+$('wreckPlay').addEventListener('click', () => {
+  if (wreck.playing){ wreck.playing = false; $('wreckPlay').textContent = '▶ Wreck it'; return; }
+  if (wreck.t >= 1000) wreck.t = 0;
+  wreck.playing = true; $('wreckPlay').textContent = '⏸ Pause';
+});
+function wreckTick(){
+  if (!wreck.playing) return;
+  wreck.t = Math.min(1000, wreck.t + (reduceMotion ? 125 : 6));
+  if (wreck.t >= 1000){ wreck.playing = false; $('wreckPlay').textContent = '▶ Wreck it'; }
+  wreckRender();
+}
+
+/* ---------- TAB 2 · GUESS IT ---------- */
+const GAME_ORDER = ['house', 'fish', 'mug', 'umbrella', 'rocket'];
+const GAME_LEVELS = [560, 420, 270, 0];
+const guess = { round: 0, stage: 0, eps: freshEps(appRng),
+  ctx: $('guessCanvas').getContext('2d'), keyCtx: $('keyCanvas').getContext('2d'), keyed: false };
+function guessRender(){
+  const t = GAME_LEVELS[guess.stage];
+  const art = SCENES[GAME_ORDER[guess.round]];
+  drawNoisy(guess.ctx, art, guess.eps, t);
+  if (guess.keyed) drawNoisy(guess.keyCtx, art, guess.eps, t, true);
+  $('roundLbl').textContent = 'ROUND ' + (guess.round + 1) + ' / ' + GAME_ORDER.length;
+  $('guessTag').textContent = t === 0 ? 'REVEALED — t = 0' : 't = ' + t + ' — what is it?';
+}
+$('guessClearer').addEventListener('click', () => {
+  if (guess.stage < GAME_LEVELS.length - 2) guess.stage++;
+  guessRender();
+  $('guessCap').innerHTML = 'Easier already? <b>Guessing “slightly cleaner” is far easier than guessing the final picture.</b> Hold that thought.';
+});
+$('guessReveal').addEventListener('click', () => { guess.stage = GAME_LEVELS.length - 1; guessRender();
+  $('guessCap').innerHTML = 'There it is. Now the stranger question: back at the noisy version — <b>could you point at the noise itself?</b>'; });
+$('guessKey').addEventListener('click', () => {
+  guess.keyed = !guess.keyed;
+  $('guessSplit').classList.toggle('keyed', guess.keyed);
+  $('guessKey').classList.toggle('toggled', guess.keyed);
+  $('guessKey').textContent = guess.keyed ? 'Hide the answer key' : 'Show the answer key';
+  guessRender();
+  if (guess.keyed) $('guessCap').innerHTML = '<b>We poured this noise in ourselves — so the answer key is free.</b> Every noisy picture grades itself. No human ever labels anything.';
+});
+$('guessNext').addEventListener('click', () => {
+  guess.round = (guess.round + 1) % GAME_ORDER.length;
+  guess.stage = 0; guess.eps = freshEps(appRng);
+  guessRender();
+  $('guessCap').innerHTML = 'Shout your guess.';
+});
+
+/* ---------- 2D lab shared ---------- */
+const sched2d = makeSchedule(60);
+const WORLD = 3.3;
+function toPx(v, size){ return (v / WORLD * 0.5 + 0.5) * size; }
+function lerpColor(t){ // 0 = noise violet, 1 = signal amber
+  const a = [200, 107, 255], b = [255, 184, 77];
+  return 'rgb(' + a.map((c, i) => Math.round(c + (b[i] - c) * t)).join(',') + ')';
+}
+function drawCloudTo(ctx, pts, color, r){
+  ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+  ctx.fillStyle = color;
+  for (const p of pts){
+    ctx.beginPath();
+    ctx.arc(toPx(p[0], ctx.canvas.width), toPx(p[1], ctx.canvas.height), r, 0, 6.2832);
+    ctx.fill();
+  }
+}
+function gaussCloud(n, rng){ const a = []; for (let i = 0; i < n; i++) a.push([rng.gauss(), rng.gauss()]); return a; }
+
+/* ---------- TAB 3 · LEARN IT ---------- */
+const rngData = makeRng(11), rngTrain = makeRng(12), rngSample = makeRng(13);
+const spiralData = dataSpiral(2000, rngData);
+let uncond = makeUncondTrainer(spiralData, sched2d, rngTrain, 64);
+const learn = {
+  ctx: $('learnCanvas').getContext('2d'),
+  pts: gaussCloud(700, rngSample), t: 60, playing: false, done: false,
+  ghost: false, jiggle: true, gate: 20, frame: 0, lastX0: null,
+  training: false, trained: false, stepsDone: 0, losses: [],
+  demo: null,
+};
+const TRAIN_TOTAL = 3060, TRAIN_HOLD = 60,
+      TRAIN_FLOOD = 1, TRAIN_FLOOD_UNTIL = 210, TRAIN_SLOW = 5, TRAIN_SLOW_UNTIL = 900, TRAIN_FAST = 24;
+// pacing for the show: the easy (heavy-fog) half of the exam is learned in the first ~60 gradient
+// steps, so at 45 steps/frame the whole visual arc was over in under a second. Now: hold the cold
+// wall ~1 s (the class must SEE "failing everything"), flood at 1 step/frame (~3.5 s of amber
+// spreading), build at 5/frame, consolidate at 24/frame — ≈ 8 s total at 60 fps.
+
+(function drawDataMini(){
+  const c = $('dataCanvas').getContext('2d');
+  drawCloudTo(c, spiralData, 'rgba(255,184,77,0.85)', 1.4);
+})();
+
+function sparkDraw(){
+  const c = $('sparkCanvas').getContext('2d'), W = c.canvas.width, H = c.canvas.height;
+  c.clearRect(0, 0, W, H);
+  const L = learn.losses; if (L.length < 2) return;
+  const mx = Math.max(...L), mn = Math.min(...L);
+  c.strokeStyle = '#FFB84D'; c.lineWidth = 2; c.beginPath();
+  L.forEach((v, i) => {
+    const x = i / (L.length - 1) * (W - 6) + 3;
+    const y = H - 5 - (H - 10) * (mx === mn ? 0.5 : (v - mn) / (mx - mn));
+    i ? c.lineTo(x, y) : c.moveTo(x, y);
+  });
+  c.stroke();
+}
+function demoDraw(){
+  const ctx = learn.ctx, W = ctx.canvas.width;
+  ctx.clearRect(0, 0, W, W);
+  ctx.fillStyle = 'rgba(255,184,77,0.22)';                  // home: the faint spiral
+  for (const p of spiralData){
+    ctx.beginPath(); ctx.arc(toPx(p[0], W), toPx(p[1], W), 1.4, 0, 6.2832); ctx.fill();
+  }
+  const d = learn.demo;
+  ctx.strokeStyle = 'rgba(200,107,255,0.55)'; ctx.lineWidth = 2.5;  // the trip so far
+  ctx.beginPath();
+  d.trail.forEach((q, i) => { const x = toPx(q[0], W), y = toPx(q[1], W); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+  ctx.stroke();
+  const cur = d.trail[d.trail.length - 1];
+  ctx.fillStyle = '#FFB84D';
+  ctx.beginPath(); ctx.arc(toPx(cur[0], W), toPx(cur[1], W), 7, 0, 6.2832); ctx.fill();
+  ctx.strokeStyle = '#FFB84D'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(toPx(cur[0], W), toPx(cur[1], W), 12, 0, 6.2832); ctx.stroke();
+$('learnTag').textContent = 'fogging one dot \u2014 position: (' + cur[0].toFixed(2) + ', ' + cur[1].toFixed(2) + ')';
+}
+function learnDraw(){
+  if ((learn.training || learn.quizHold) && learn.quiz){ trainDraw(); return; }
+  if (learn.demo){ demoDraw(); return; }
+  const prog = 1 - learn.t / 60;
+  drawCloudTo(learn.ctx, learn.pts, lerpColor(prog), 3.4);
+  if (learn.ghost && learn.lastX0){
+    const ctx = learn.ctx;
+    ctx.strokeStyle = 'rgba(255,184,77,0.55)'; ctx.lineWidth = 1.6;
+    for (let i = 0; i < learn.pts.length; i++){
+      ctx.beginPath();
+      ctx.arc(toPx(learn.lastX0[2 * i], ctx.canvas.width), toPx(learn.lastX0[2 * i + 1], ctx.canvas.height), 4.6, 0, 6.2832);
+      ctx.stroke();
+    }
+  }
+  $('learnT').textContent = 't = ' + learn.t + ' / 60';
+  $('learnMix').style.width = (100 * sched2d.abar[learn.t]) + '%';
+  const sig = learn.t > 1 ? sched2d.postSigma[learn.t] : 0;
+  $('sigmaVal').textContent = 'size ' + sig.toFixed(2);
+  const active = learn.playing || (!learn.done && learn.t < 60);
+  $('mv1').classList.toggle('on', active); $('mv2').classList.toggle('on', active);
+  $('mv3').classList.toggle('on', active && learn.jiggle && learn.t > 1);
+  $('mv3').classList.toggle('dim', !learn.jiggle || learn.t <= 1);
+}
+function learnStepOnce(){
+  if (learn.t < 1) return;
+  learn.lastX0 = reverseStep(learn.pts, learn.t, sched2d, uncond.predict, rngSample,
+    { noiseBack: learn.jiggle, trackX0: true });
+  learn.t--;
+  if (learn.t === 0){
+    learn.playing = false; learn.done = true;
+    $('paintBtn').textContent = '▶ Paint from static';
+    $('learnTag').textContent = '700 dots — painted out of static';
+    $('learnCap').innerHTML = '<b>60 small steps.</b> Every dot began as pure static. Re-roll for a different painting from different static.';
+    const d = $('cmpFull').getContext('2d');
+    d.clearRect(0, 0, 240, 240); d.drawImage($('learnCanvas'), 0, 0, 240, 240);
+  }
+}
+function learnReset(newStatic){
+  if (newStatic) learn.pts = gaussCloud(700, rngSample);
+  else learn.pts = learn.pts.map(() => [rngSample.gauss(), rngSample.gauss()]);
+  learn.t = 60; learn.done = false; learn.lastX0 = null;
+  $('learnTag').textContent = '700 dots of pure static';
+  learnDraw();
+}
+$('fogOneBtn').addEventListener('click', () => {
+  if (learn.training) return;
+  learn.playing = false; $('paintBtn').textContent = '\u25B6 Paint from static';
+  const home = spiralData[(rngSample.uniform() * spiralData.length) | 0];
+  learn.demo = { trail: [[home[0], home[1]]], step: 0, hold: 0 };
+  learnDraw();
+});
+function buildQuiz(){
+  const N = 500, q = [];
+  for (let i = 0; i < N; i++){
+    const t = 1 + ((rngSample.uniform() * 60) | 0);
+    const p0 = spiralData[(rngSample.uniform() * spiralData.length) | 0];
+    const e0 = rngSample.gauss(), e1 = rngSample.gauss();
+    q.push({ x: sched2d.sqrtAbar[t] * p0[0] + sched2d.sqrtOneMinusAbar[t] * e0,
+             y: sched2d.sqrtAbar[t] * p0[1] + sched2d.sqrtOneMinusAbar[t] * e1, t, e0, e1 });
+  }
+  return { pts: q };
+}
+function gradeColor(err){
+  const LO = 0.35, HI = 1.4;
+  const u = Math.max(0, Math.min(1, (HI - err) / (HI - LO)));
+  const v = [200, 107, 255], a = [255, 184, 77];
+  return 'rgb(' + v.map((c, i) => Math.round(c + (a[i] - c) * u)).join(',') + ')';
+}
+function trainDraw(){
+  const ctx = learn.ctx, W = ctx.canvas.width, e = new Float64Array(2);
+  ctx.clearRect(0, 0, W, W);
+  for (const d of learn.quiz.pts){
+    uncond.predict(d.x, d.y, d.t, e);
+    ctx.fillStyle = gradeColor(Math.hypot(e[0] - d.e0, e[1] - d.e1));
+    ctx.beginPath(); ctx.arc(toPx(d.x, W), toPx(d.y, W), 3.2, 0, 6.2832); ctx.fill();
+  }
+  if (learn.training)
+    $('learnTag').textContent = 'the exam, live-graded \u2014 violet = wrong \u00B7 amber = right';
+}
+function leaveQuiz(){ learn.quiz = null; learn.quizHold = false; }
+$('trainBtn').addEventListener('click', () => {
+  if (learn.training || learn.trained) return;
+  learn.quiz = buildQuiz();
+  learn.demo = null;
+  learn.training = true;
+  learn.holdFrames = reduceMotion ? 0 : TRAIN_HOLD;
+  $('trainBtn').textContent = 'Training… 0%';
+  $('trainStatus').textContent = 'showing it (foggy photo, fog level) → guess the nudges';
+  learnDraw();  // paint the cold, ungraded wall immediately — the "failing everything" opening frame
+});
+$('paintBtn').addEventListener('click', () => {
+  leaveQuiz();
+  if (learn.done || learn.t === 60){ if (learn.done) learnReset(false); }
+  learn.playing = !learn.playing;
+  $('paintBtn').textContent = learn.playing ? '⏸ Pause' : '▶ Paint from static';
+});
+$('stepBtn').addEventListener('click', () => {
+  leaveQuiz();
+  learn.playing = false; $('paintBtn').textContent = '▶ Paint from static';
+  if (learn.done) learnReset(false);
+  learnStepOnce(); learnDraw();
+});
+$('rerollBtn').addEventListener('click', () => { leaveQuiz(); learn.playing = false; $('paintBtn').textContent = '▶ Paint from static'; learnReset(true); });
+$('jumpBtn').addEventListener('click', () => {
+  leaveQuiz();
+  const ptsJ = gaussCloud(700, rngSample);
+  giantJump(ptsJ, sched2d, uncond.predict);
+  drawCloudTo($('cmpJump').getContext('2d'), ptsJ, 'rgba(255,184,77,0.8)', 1.5);
+  $('compareStrip').classList.add('show');
+  $('learnCap').innerHTML = 'One giant jump = its <b>best one-shot guess from pure static</b> — a smear, because at maximum noise almost anything is possible. Small steps let it look again at every level.';
+});
+$('ghostBtn').addEventListener('click', () => {
+  learn.ghost = !learn.ghost;
+  $('ghostBtn').textContent = 'Ghost guess: ' + (learn.ghost ? 'ON' : 'OFF');
+  $('ghostBtn').classList.toggle('toggled', learn.ghost);
+  if (learn.ghost) $('learnCap').innerHTML = 'Amber ring = <b>where the network currently guesses that dot will end up</b> — computed by subtracting its whole nudge guess at once. Rings move every round as it re-guesses.';
+  learnDraw();
+});
+$('jiggleBtn').addEventListener('click', () => {
+  learn.jiggle = !learn.jiggle;
+  $('jiggleBtn').textContent = 'Sprinkle-back: ' + (learn.jiggle ? 'ON' : 'OFF');
+  $('jiggleBtn').classList.toggle('toggled', learn.jiggle);
+  $('learnCap').innerHTML = learn.jiggle
+    ? 'Fresh fog back on. The slice sizes are <b>calibrated assuming the sprinkle</b> — it explores the whole shape instead of starving.'
+    : 'Sprinkle-back OFF: watch the painting <b>shrivel toward a skeleton.</b> The sprinkle is load-bearing.';
+});
+$('speedBtn').addEventListener('click', () => {
+  learn.gate = learn.gate === 20 ? 6 : (learn.gate === 6 ? 1 : 20);
+  $('speedBtn').textContent = 'Speed: ' + (learn.gate === 20 ? 'Narrate' : (learn.gate === 6 ? 'Brisk' : 'Quick'));
+});
+$('resetTrainBtn').addEventListener('click', () => {
+  uncond = makeUncondTrainer(spiralData, sched2d, makeRng(12), 64);
+  learn.training = false; learn.trained = false; learn.stepsDone = 0; learn.losses = [];
+  learn.playing = false; leaveQuiz(); learn.demo = null;
+  $('trainBtn').textContent = 'Train the nudge-guesser';
+  $('paintBtn').textContent = '\u25B6 Paint from static';
+  $('trainStatus').textContent = 'untrained — it knows nothing';
+  $('trainStatus').classList.remove('ok');
+  const sc = $('sparkCanvas').getContext('2d'); sc.clearRect(0, 0, sc.canvas.width, sc.canvas.height);
+  for (const id of ['paintBtn', 'stepBtn', 'rerollBtn', 'jumpBtn', 'ghostBtn', 'jiggleBtn']) $(id).disabled = true;
+  $('compareStrip').classList.remove('show');
+  learnReset(true);
+});
+function learnTick(){
+  if (learn.demo){
+    const d = learn.demo, k = reduceMotion ? 4 : 1;
+    if (d.step < 30){
+      for (let i = 0; i < k && d.step < 30; i++){
+        const cur = d.trail[d.trail.length - 1];
+        d.trail.push([cur[0] + rngSample.gauss() * 0.18, cur[1] + rngSample.gauss() * 0.18]);
+        d.step++;
+      }
+    } else if (++d.hold > 110){
+      learn.demo = null;
+      $('learnTag').textContent = '700 dots of pure static';
+      learnDraw();
+    }
+  }
+  if (learn.training){
+    if (learn.holdFrames > 0){ learn.holdFrames--; return; }  // cold-wall beat: grades shown, no learning yet
+    const pace = reduceMotion ? 45 :
+      (learn.stepsDone < TRAIN_FLOOD_UNTIL ? TRAIN_FLOOD :
+       learn.stepsDone < TRAIN_SLOW_UNTIL ? TRAIN_SLOW : TRAIN_FAST);
+    const n = Math.min(pace, TRAIN_TOTAL - learn.stepsDone);
+    const loss = uncond.trainSteps(n);
+    learn.stepsDone += n; learn.losses.push(loss); sparkDraw();
+    const pct = Math.round(100 * learn.stepsDone / TRAIN_TOTAL);
+    $('trainBtn').textContent = 'Training… ' + pct + '%';
+    $('trainStatus').textContent = 'loss falling: ' + loss.toFixed(3) + ' — guess · grade · adjust';
+    if (learn.stepsDone >= TRAIN_TOTAL){
+      learn.training = false; learn.trained = true;
+      $('trainBtn').textContent = 'Trained ✓';
+      $('trainStatus').textContent = 'it can guess the nudges at any fog level';
+      $('trainStatus').classList.add('ok');
+      for (const id of ['paintBtn', 'stepBtn', 'rerollBtn', 'jumpBtn', 'ghostBtn', 'jiggleBtn']) $(id).disabled = false;
+      learn.quizHold = true;
+      $('learnTag').textContent = 'trained \u2014 final grades on the exam';
+      learnDraw();
+    }
+  }
+  if (learn.playing){
+    learn.frame++;
+    let k = 0;
+    if (reduceMotion) k = 4;
+    else if (learn.gate === 1) k = 1;
+    else if (learn.frame % learn.gate === 0) k = 1;
+    for (let i = 0; i < k && learn.t >= 1; i++) learnStepOnce();
+  }
+}
+
+/* ---------- TAB 4 · STEER IT ---------- */
+const rngCData = makeRng(21), rngCTrain = makeRng(22), rngCSample = makeRng(23);
+const classData = [dataSpiral(900, rngCData), dataRing(900, rngCData), dataMoons(900, rngCData), dataHeart(900, rngCData)];
+const NAMES = ['spiral', 'ring', 'moons', 'heart'];
+const cond = makeCondTrainer(classData, sched2d, rngCTrain, 64, 0.12);
+const steer = {
+  ctx: $('steerCanvas').getContext('2d'),
+  pts: gaussCloud(700, rngCSample), t: 60, playing: false, done: false,
+  label: 1, scale: 1.5, stepsDone: 0, ready: false, frame: 0,
+};
+const COND_TOTAL = 7000, COND_CHUNK = 60;
+function condTrainLoop(){
+  if (steer.stepsDone >= COND_TOTAL){
+    steer.ready = true;
+    const p = $('condPill'); p.textContent = 'caption model ready ✓'; p.classList.add('ready');
+    $('steerBtn').disabled = false; $('steerReroll').disabled = false;
+    return;
+  }
+  cond.trainSteps(COND_CHUNK);
+  steer.stepsDone += COND_CHUNK;
+  $('condPill').textContent = 'caption model: warming up… ' + Math.round(100 * steer.stepsDone / COND_TOTAL) + '%';
+  setTimeout(condTrainLoop, 0);
+}
+setTimeout(condTrainLoop, 1000);
+
+function zoneFor(s){
+  if (s === 0) return '<b>ignore the words</b> — no-caption soup';
+  if (s <= 1) return '<b>listen</b> — follow the caption loosely';
+  if (s <= 3) return '<b>lean in</b> — follow the caption firmly';
+  if (s <= 4.5) return '<b>hard clamp</b> — crisper, less varied';
+  return '<b>overdriven</b> — pushed past the data (fried)';
+}
+function steerDraw(){
+  drawCloudTo(steer.ctx, steer.pts, lerpColor(1 - steer.t / 60), 3.4);
+  $('steerT').textContent = 't = ' + steer.t + ' / 60';
+  $('steerMix').style.width = (100 * sched2d.abar[steer.t]) + '%';
+}
+function steerStepOnce(){
+  if (steer.t < 1) return;
+  reverseStep(steer.pts, steer.t, sched2d, cond.predict, rngCSample,
+    { noiseBack: true, guidance: { label: steer.label, scale: steer.scale, K: 4 } });
+  steer.t--;
+  if (steer.t === 0){
+    steer.playing = false; steer.done = true;
+    $('steerBtn').textContent = '▶ Paint what I asked for';
+    $('steerTag').textContent = '“' + NAMES[steer.label] + '”, grown from static · s = ' + steer.scale;
+  }
+}
+function steerReset(){
+  steer.pts = gaussCloud(700, rngCSample); steer.t = 60; steer.done = false;
+  $('steerTag').textContent = 'pure static, awaiting words';
+  steerDraw();
+}
+document.querySelectorAll('.prompt').forEach((b) => b.addEventListener('click', () => {
+  document.querySelectorAll('.prompt').forEach((x) => x.classList.remove('sel'));
+  b.classList.add('sel');
+  steer.label = +b.dataset.lab;
+  $('cfgFormula').innerHTML = '<span class="fsig">nudge guess</span> &nbsp;=&nbsp; <span class="fnoise">blank</span> &nbsp;+&nbsp; <span class="fs">s</span> · ( <span class="fsig">“' + NAMES[steer.label] + '”</span> − <span class="fnoise">blank</span> )';
+}));
+$('gSlider').addEventListener('input', (e) => {
+  steer.scale = +e.target.value;
+  $('gVal').textContent = steer.scale;
+  $('gZone').innerHTML = zoneFor(steer.scale);
+});
+$('steerBtn').addEventListener('click', () => {
+  if (steer.done || steer.t === 60){ if (steer.done) steerReset(); }
+  steer.playing = !steer.playing;
+  $('steerBtn').textContent = steer.playing ? '⏸ Pause' : '▶ Paint what I asked for';
+  if (steer.playing) $('steerTag').textContent = 'painting “' + NAMES[steer.label] + '” · s = ' + steer.scale;
+});
+$('steerReroll').addEventListener('click', () => { steer.playing = false; $('steerBtn').textContent = '▶ Paint what I asked for'; steerReset(); });
+function steerTick(){
+  if (steer.playing){
+    steer.frame++;
+    const k = reduceMotion ? 4 : (steer.frame % 8 === 0 ? 1 : 0);
+    for (let i = 0; i < k && steer.t >= 1; i++) steerStepOnce();
+  }
+}
+
+/* ---------- TAB 2.5 · NUDGE LAB ---------- */
+const labRng = makeRng(88);
+const LAB = { N: 8, base: [], cur: [], receipt: [], sel: -1, revealed: false, mode: 'sparse',
+  cells: [], on: false };
+(function buildFaceAndGrid(){
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++){
+    const d = Math.hypot(x - 3.5, y - 3.5);
+    let v = 45;
+    if (d <= 3.3) v = 205;
+    if ((x === 2 && y === 2) || (x === 5 && y === 2)) v = 50;
+    if (y === 5 && x >= 2 && x <= 5) v = 50;
+    LAB.base.push(v);
+  }
+  const grid = $('nudgeGrid');
+  for (let i = 0; i < 64; i++){
+    const c = document.createElement('button');
+    c.className = 'ncell';
+    c.addEventListener('click', () => { LAB.sel = i; labRender(); });
+    grid.appendChild(c);
+    LAB.cells.push(c);
+  }
+  labSparse();
+})();
+function labSparse(){
+  LAB.mode = 'sparse'; LAB.revealed = false; LAB.sel = -1;
+  LAB.receipt = new Array(64).fill(0);
+  const picks = [[6, 0, 55], [0, 6, 65], [3, 3, -70], [4, 1, -60]]; // x, y, nudge
+  LAB.cur = LAB.base.slice();
+  for (const [x, y, d] of picks){ LAB.receipt[y * 8 + x] = d; LAB.cur[y * 8 + x] = clamp255(LAB.base[y * 8 + x] + d); }
+  labRender();
+  $('nudgeCap').innerHTML = 'Four cells got a random nudge. Click a suspect, nudge it back — <b>match the neighbors.</b>';
+}
+function labFlood(){
+  LAB.mode = 'flood'; LAB.revealed = false; LAB.sel = -1;
+  LAB.receipt = LAB.receipt.map(() => Math.round(labRng.gauss() * 26));
+  LAB.cur = LAB.base.map((v, i) => clamp255(v + LAB.receipt[i]));
+  labRender();
+  $('nudgeCap').innerHTML = '<b>Every</b> cell nudged at once — the real exam. You can\u2019t be certain about any single cell now, but your eye still knows roughly what belongs. Good guesses everywhere is the game.';
+}
+function clamp255(v){ return Math.max(0, Math.min(255, v)); }
+function labRender(){
+  for (let i = 0; i < 64; i++){
+    const c = LAB.cells[i], v = LAB.cur[i];
+    c.style.background = 'rgb(' + v + ',' + v + ',' + v + ')';
+    c.style.color = v > 128 ? '#1a1926' : '#EDEAF6';
+    c.textContent = v;
+    c.classList.toggle('sel', LAB.sel === i);
+    c.classList.toggle('hit', LAB.revealed && LAB.receipt[i] !== 0);
+    let b = c.querySelector('.badge');
+    if (LAB.revealed && LAB.receipt[i] !== 0){
+      if (!b){ b = document.createElement('span'); b.className = 'badge'; c.appendChild(b); }
+      b.textContent = (LAB.receipt[i] > 0 ? '+' : '') + LAB.receipt[i];
+    } else if (b) b.remove();
+  }
+}
+function labAdjust(d){
+  if (LAB.sel < 0) return;
+  LAB.cur[LAB.sel] = clamp255(LAB.cur[LAB.sel] + d);
+  labRender();
+}
+for (const [id, d] of [['nAdj-10', -10], ['nAdj-1', -1], ['nAdj1', 1], ['nAdj10', 10]])
+  $(id).addEventListener('click', () => labAdjust(d));
+$('nFlood').addEventListener('click', labFlood);
+$('nReset').addEventListener('click', labSparse);
+$('nReveal').addEventListener('click', () => {
+  LAB.revealed = true; labRender();
+  let err = 0, n = 0;
+  for (let i = 0; i < 64; i++) if (LAB.receipt[i] !== 0){ err += Math.abs(LAB.cur[i] - LAB.base[i]); n++; }
+  const avg = n ? (err / n).toFixed(1) : '0';
+  $('nudgeCap').innerHTML = 'Violet badges = <b>the answer key</b> — the exact nudge we poured into each cell. Your leftover error: <b>' + avg + ' per cell.</b> Gradable because <b>we made the nudges.</b>';
+});
+$('labToggle').addEventListener('click', () => {
+  LAB.on = !LAB.on;
+  $('nudgeLab').hidden = !LAB.on;
+  $('guessSplit').style.display = LAB.on ? 'none' : '';
+  for (const id of ['guessClearer', 'guessReveal', 'guessKey', 'guessNext'])
+    $(id).style.display = LAB.on ? 'none' : '';
+  $('labToggle').textContent = LAB.on ? 'Back to the game' : 'Nudge lab';
+  $('labToggle').classList.toggle('toggled', LAB.on);
+  $('guessCap').style.display = LAB.on ? 'none' : '';
+});
+
+/* ---------- tabs, keys, master loop ---------- */
+let activeTab = 'wreck';
+document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => {
+  activeTab = b.dataset.tab;
+  document.querySelectorAll('.tab').forEach((x) => x.classList.toggle('active', x === b));
+  document.querySelectorAll('.stage').forEach((s) => s.classList.toggle('active', s.id === 'tab-' + activeTab));
+  if (activeTab === 'learn') learnDraw();
+  if (activeTab === 'steer') steerDraw();
+}));
+document.addEventListener('keydown', (e) => {
+  if (e.code === 'Space' && (activeTab === 'learn' || activeTab === 'steer')){
+    e.preventDefault();
+    if (activeTab === 'learn' && !$('paintBtn').disabled) $('paintBtn').click();
+    if (activeTab === 'steer' && !$('steerBtn').disabled) $('steerBtn').click();
+  }
+  if (activeTab === 'wreck' && (e.code === 'ArrowRight' || e.code === 'ArrowLeft')){
+    wreck.t = Math.max(0, Math.min(1000, wreck.t + (e.code === 'ArrowRight' ? 20 : -20)));
+    wreckRender();
+  }
+});
+function loop(){
+  wreckTick();
+  learnTick();
+  steerTick();
+  if (activeTab === 'learn' && (learn.playing || learn.training || learn.demo)) learnDraw();
+  if (activeTab === 'steer' && steer.playing) steerDraw();
+  requestAnimationFrame(loop);
+}
+
+/* ---------- boot ---------- */
+wreckRender();
+guessRender();
+learnDraw();
+steerDraw();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

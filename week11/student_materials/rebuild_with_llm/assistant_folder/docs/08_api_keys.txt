@@ -1,0 +1,1 @@
+API keys and subscriptions. Personal subscriptions and API keys for outside AI services are not reimbursed. A team that needs an outside service must request a shared team key through Procurement, which takes about 10 business days.

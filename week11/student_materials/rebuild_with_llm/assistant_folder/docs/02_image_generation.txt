@@ -1,0 +1,1 @@
+Image generation. The approved image model is Stable Diffusion 1.5, loaded from the Hugging Face repository sd-legacy/stable-diffusion-v1-5, which is pre-cached on every company laptop. Do not use the old runwayml/stable-diffusion-v1-5 address in code; the company network proxy blocks it. Generated images may be used in internal slides but never in customer-facing material.

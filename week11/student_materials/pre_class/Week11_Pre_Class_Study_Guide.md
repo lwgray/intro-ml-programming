@@ -1,10 +1,10 @@
 # Week 11 Pre-Class Study Guide
 ## Generative AI — LLMs and Diffusion (Course Finale)
 
-**Time required:** 30 minutes
-**Goal:** Arrive with intuition for LLMs + diffusion, and models pre-downloaded
+**Time required:** ~55 minutes (the downloads run unattended — start them early)
+**Goal:** Arrive with intuition for LLMs + diffusion, and all class models pre-downloaded
 
-⚠️ **Critical:** Download Phi-3-mini (or Qwen2.5-0.5B) BEFORE class. ~2GB; do not try to download during class.
+⚠️ **Critical:** Run `week11_preclass_setup.ipynb` BEFORE class, **on the laptop you'll bring to class**. It installs the two libraries new to this week (`diffusers`, `accelerate`) and downloads ~12GB of models (opt-in Phi-3 adds ~7.6GB). Do not try to download during class.
 
 ---
 
@@ -16,78 +16,65 @@
 | 10 | Encoder transformers (DistilBERT) | Today: decoder transformers (LLMs) |
 | **11** | **LLMs + Diffusion** | **NEW: generative models, prompt engineering** |
 
-This is the course finale for substantive ML content. Week 12 is the Copilot Workshop.
+This is the course finale: the last week of the course.
 
 ---
 
-## What to do (30 minutes)
+## What to do (~55 minutes)
 
-### Part 1 (CRITICAL): Download model weights (10 minutes)
+### Part 1 (CRITICAL): Download all class models (15-25 minutes, mostly unattended)
 
-You need to pre-download a small LLM before class. Pick ONE based on your machine:
+**Open [`week11_preclass_setup.ipynb`](week11_preclass_setup.ipynb) and Run All — on the SAME laptop you'll bring to class.** It downloads everything both class days need, runs a "say hello" smoke test, and lists the download cache so you can confirm it all landed.
 
-**Option A: Phi-3-mini (recommended — more capable)**
-- Size: ~2GB
-- RAM needed: 8GB+ recommended
-- Download:
-```python
-from transformers import AutoModelForCausalLM, AutoTokenizer
-tokenizer = AutoTokenizer.from_pretrained('microsoft/Phi-3-mini-4k-instruct')
-model = AutoModelForCausalLM.from_pretrained('microsoft/Phi-3-mini-4k-instruct')
-print('Phi-3-mini downloaded')
-```
+What it downloads and why:
 
-**Option B: Qwen2.5-0.5B-Instruct (faster, smaller — good for older machines)**
-- Size: ~500MB
-- RAM needed: 4GB+
-- Download:
-```python
-from transformers import AutoModelForCausalLM, AutoTokenizer
-tokenizer = AutoTokenizer.from_pretrained('Qwen/Qwen2.5-0.5B-Instruct')
-model = AutoModelForCausalLM.from_pretrained('Qwen/Qwen2.5-0.5B-Instruct')
-print('Qwen-0.5B downloaded')
-```
+| Model | Download | Used where |
+|---|---|---|
+| **SmolLM2-1.7B-Instruct** | ~3.4GB | Required — THE class model: Day 1's live prompting and Day 2's RAG demo both run on it |
+| **DistilBERT sentiment classifier** | ~0.3GB | Required — Day 1 pair programming (the classic "router" you'll wire to the LLM) |
+| **BERT-large NER tagger** | ~1.3GB | Required — Day 1 pair-programming menu option (extract names/places) |
+| **BART zero-shot classifier** | ~1.6GB | Required — Day 1 pair-programming menu option (classify with any labels you invent) |
+| **Stable Diffusion 1.5** | ~5GB | Required — Day 2's live image generation |
+| **Phi-3-mini** | ~7.6GB | Optional — a bigger model to compare against on Day 1 (class runs on SmolLM2). Opt in with `DOWNLOAD_PHI3 = True` if you have ≥16GB RAM or a real GPU |
 
-**Test it:**
-```python
-inputs = tokenizer.apply_chat_template(
-    [{'role': 'user', 'content': 'Say hello.'}],
-    return_tensors='pt',
-    add_generation_prompt=True,
-    return_dict=True,            # transformers v5 returns a BatchEncoding
-)
-outputs = model.generate(**inputs, max_new_tokens=20)
-print(tokenizer.decode(outputs[0][inputs['input_ids'].shape[1]:], skip_special_tokens=True))
-```
+⚠️ **Why the same laptop matters:** downloads are cached per machine (in `~/.cache/huggingface/hub`), and every notebook on that machine reuses the cache automatically — that's how the class notebooks find the models instantly. A download on a different computer does nothing for class, and cache-cleaning tools wipe it. **Have ~15GB of disk free** (~23GB if you opt into Phi-3), and keep the cache until after class.
 
-If you see a hello-like response, you're good.
+If the smoke test prints a hello-like response, you're good.
 
-### Part 2: Watch 3Blue1Brown LLM video (15 min)
+### Part 2: Read "The Path to ChatGPT" (10 min)
 
-**3Blue1Brown — Large Language Models, but how?**
+**[`Week11_The_Path_To_ChatGPT_Reading.md`](Week11_The_Path_To_ChatGPT_Reading.md)**
+
+This short read **replaces what used to be the opening lecture** — Day 1 starts assuming you've done it. Arrive knowing the five stops (BERT → GPT-2 → GPT-3 → Stable Diffusion → ChatGPT) and the refrain: *same architecture, different training, different scale.*
+
+### Part 3: Watch the 3Blue1Brown LLM explainer (8 min)
+
+**3Blue1Brown — Large Language Models explained briefly**
 https://www.youtube.com/watch?v=LPZh9BOjkQs
 
-Watch through the section on "predicting the next token" and "attention's role in LLMs." Same series as the attention video from Week 10.
+⚠️ **This is NOT the transformer video from Week 10.** Week 10's video was *"Transformers (how LLMs work) explained visually"* — the 27-minute deep dive. This one is the short standalone explainer from the same creator (made for the Computer History Museum). It's under 8 minutes — watch the whole thing. Roughly half will feel like earned review after Week 10; the genuinely new part is the **training story**: pretraining at absurd scale, then RLHF.
 
 **Things to extract:**
-- LLMs are decoder-only transformers
-- Trained to predict the next token
-- Scale + RLHF turn this into ChatGPT
-- Tokens, context window, sampling parameters
+- An LLM is one enormous function that assigns a probability to **every possible next token**
+- Sampling includes randomness — same prompt, different answers (you'll control this as *temperature* in class)
+- Pretraining scale: GPT-3's training text would take a human **2,600+ years** to read
+- **RLHF**: a second training phase where human feedback flags unhelpful outputs — what turns a text predictor into an assistant
 
-### Part 3: Watch a diffusion explainer (10 min)
+### Part 4: Watch the Computerphile diffusion explainer (17 min)
 
-Any short visual explainer:
-- AssemblyAI: "How Diffusion Models Work"
-- 3Blue1Brown: "But what is diffusion?" (if available)
-- DeepLearning.AI: "How Stable Diffusion works"
+**Computerphile — How AI Image Generators Work (Stable Diffusion / Dall-E)** — Dr. Mike Pound
+https://www.youtube.com/watch?v=1CIpzeNxIhU
 
-**Key concepts:**
-- Forward process: add noise step by step
-- Reverse process: train a model to undo noise
-- Sampling: start with noise, denoise to image
+A whiteboard walkthrough of exactly the pipeline you'll run live in class.
 
-### Part 4: Read Hugging Face Diffusers Quick Tour (5 min)
+**Key concepts (each maps to something you'll do in class):**
+- **Forward process:** add noise to an image step by step until it's pure noise
+- **Reverse process:** train a network to estimate the noise and subtract it, one step at a time
+- **Sampling:** start from random noise, denoise repeatedly → a coherent image
+- **Text conditioning:** the prompt (as embeddings — Week 10 callback) steers the denoising
+- **Classifier-free guidance:** how strongly the image follows your prompt — you'll meet this as `guidance_scale` in the class notebook
+
+### Part 5: Read Hugging Face Diffusers Quick Tour (5 min)
 
 https://huggingface.co/docs/diffusers/quicktour
 
@@ -122,20 +109,25 @@ Just the introduction. Get familiar with `StableDiffusionPipeline`.
 
 ## What you'll do in class
 
+**Day 1 (2.5 hours):**
 1. **Recap Week 10:** Encoder transformers vs decoder transformers
 2. **LLMs intuitively:** Pretraining → Instruction tuning → RLHF
-3. **Live prompting (30 min):** Phi-3-mini hands-on. Zero-shot, few-shot, JSON output, temperature
-4. **Diffusion intuitively:** Forward/reverse process, latent diffusion
-5. **Live image generation (30 min):** Stable Diffusion via `diffusers`. Prompt iteration, negative prompts
-6. **Multimodal tour:** CLIP, vision-language, text-to-video, audio
-7. **Course wrap-up:** From linear regression to image generation in 11 weeks
+3. **Live prompting (30 min):** SmolLM2 hands-on. Zero-shot, few-shot, JSON output, temperature — then the hallucination demo
+4. **Pair programming (25 min):** with a partner, wire ONE classic model (sentiment / NER / zero-shot) to the LLM — a tiny working app, 15-minute build + demos
+5. **How an image generator LEARNS:** the wreck-it and guess-it games — no math, all games — ending on a cliffhanger
+
+**Day 2 (90 min):**
+6. **The cliffhanger settles:** a tiny image generator paints from pure static, live — then we break it twice on purpose, then your words steer it
+7. **Live image generation:** Stable Diffusion via `diffusers` — the same lessons at full size
+8. **RAG:** the real fix for hallucination
+9. **Course wrap-up:** From linear regression to image generation in 11 weeks
 
 ---
 
 ## Common student questions
 
 **"Will I be able to run Stable Diffusion on my laptop?"**
-On GPU: yes (~3-5 sec/image). On CPU: technically yes but slow (~30-60 sec/image at 256×256). Class will use the course GPU platform.
+On a GPU (NVIDIA or Apple Silicon): yes — a few seconds per image. On CPU: technically yes but slow (~30-60 sec/image at 256×256) — it still works for the exercises, you'll just wait a bit.
 
 **"How much will this cost?"**
 We're using OPEN-SOURCE models (free) running locally. No API charges. The instructor may demo a closed API (Claude, GPT) for comparison — that's instructor-only.
@@ -144,25 +136,28 @@ We're using OPEN-SOURCE models (free) running locally. No API charges. The instr
 Conceptually yes, hands-on no. Full LLM fine-tuning needs serious infrastructure. We'll mention LoRA/QLoRA as further reading. The course focus is using LLMs effectively, not training them.
 
 **"Is this the last week of new content?"**
-Yes. Week 12 is the Copilot Workshop — applying everything to coding workflows.
+Yes. This is the last week of the course. Its Rebuild with an LLM homework is the last one, and it closes the loop: after this week you know why the assistants you've been checking all term sometimes make things up.
 
 ---
 
 ## Things you absolutely cannot skip
 
-1. **Download Phi-3-mini OR Qwen2.5-0.5B before class.** Don't try to download during class — 200 students hitting Hugging Face simultaneously will tank.
-2. **Watch the 3B1B LLM video.** Same quality as the attention video.
+1. **Run the setup notebook before class, on the laptop you'll bring.** It's ~12GB across five required models (six if you opt into Phi-3) — 200 students downloading at the start of class will tank the room's network.
+2. **Read "The Path to ChatGPT."** It's 10 minutes and it replaced the opening lecture — Day 1's open assumes you've done it.
+3. **Watch both videos.** The LLM one is 8 minutes; the diffusion one is 17. Both map directly onto the live demos.
 
 ---
 
 ## Pre-class checklist
 
-- [ ] Phi-3-mini OR Qwen2.5-0.5B downloaded and tested
+- [ ] Ran `week11_preclass_setup.ipynb` on the laptop I'll bring to class — smoke test passed
+- [ ] Cache listing shows SmolLM2, DistilBERT-SST2, the NER + zero-shot classifiers, Stable Diffusion (+ Phi-3 if you opted in)
 - [ ] HF account active
-- [ ] Watched 3Blue1Brown LLM video
-- [ ] Watched a diffusion explainer
+- [ ] Read *The Path to ChatGPT* (10 min) — can recite the five stops and the refrain
+- [ ] Watched *Large Language Models explained briefly* (3B1B, 8 min)
+- [ ] Watched the Computerphile diffusion video (17 min)
 - [ ] Skimmed Hugging Face Diffusers Quick Tour
-- [ ] Course-provided GPU access verified
+- [ ] ~15GB of disk was free before running the setup notebook (~23GB with the Phi-3 opt-in)
 
 ---
 

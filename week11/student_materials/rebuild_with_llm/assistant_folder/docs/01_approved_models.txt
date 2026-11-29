@@ -1,0 +1,1 @@
+Approved language models. The approved model for internal assistants is SmolLM2-1.7B-Instruct from Hugging Face (HuggingFaceTB/SmolLM2-1.7B-Instruct). Phi-3-mini is approved only on laptops with at least 16 GB of memory. Qwen models are not approved at Quillfield, whatever their benchmark scores.
