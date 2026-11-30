@@ -55,6 +55,14 @@ RUN python -m jupyter labextension disable "@jupyterlab/apputils-extension:annou
 # ---------------------------------------------------------------------------
 FROM cpu-base AS part1
 
+# Seed the dataset caches from the last published part1 image. fetch_openml,
+# seaborn and the UCI copies all read their cache first, so an outage at a data
+# host can't break the build (on Nov 30 2026 api.openml.org served a certificate
+# for the wrong hostname and failed every rebuild). Anything not cached yet is
+# still downloaded by the prefetch below.
+COPY --from=ghcr.io/lwgray/intro-ml-part1:latest /opt/caches /opt/caches
+COPY --from=ghcr.io/lwgray/intro-ml-part1:latest /opt/data /opt/data
+
 COPY brev/images/prefetch-part1.py /opt/
 RUN python /opt/prefetch-part1.py \
  && chmod -R a+rwX /opt/caches /opt/data

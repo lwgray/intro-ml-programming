@@ -43,6 +43,8 @@ UCI_URLS = [
 os.makedirs('/opt/data/uci', exist_ok=True)
 for url in UCI_URLS:
     dest = os.path.join('/opt/data/uci', url.rsplit('/', 1)[1])
+    if os.path.exists(dest) and os.path.getsize(dest) > 0:
+        continue  # already seeded from the previous image
     retry(lambda u=url, d=dest: urllib.request.urlretrieve(u, d))
 
 print('part1 prefetch complete')
