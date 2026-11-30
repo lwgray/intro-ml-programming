@@ -16,8 +16,10 @@ SKIP = ['*.gguf', '*.onnx*', 'onnx/*']
 # day 2, rebuild homework) uses it.
 snapshot_download('HuggingFaceTB/SmolLM2-1.7B-Instruct', ignore_patterns=SKIP)
 
-# The optional contrast model the notebooks offer.
-snapshot_download('microsoft/Phi-3-mini-4k-instruct', ignore_patterns=SKIP)
+# Phi-3-mini (the notebooks' optional contrast model, ~7.6 GB) is deliberately
+# NOT baked in: with it, the image was large enough that Brev's setup step timed
+# out pulling it and showed "Build failed" (Nov 30 2026). Choosing Phi-3 in a
+# notebook on Brev downloads it on demand.
 
 # Stable Diffusion 1.5 (day 2). The original runwayml repo was taken down; the
 # Hub redirects both runwayml/ and sd-legacy/ ids to

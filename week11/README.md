@@ -12,7 +12,7 @@ This is the finale — the week most students enrolled for. Across two sessions 
 | **Structure** | Pre-class (~30 min, includes a **required** LLM pre-download) - Day 1 live session (2.5 hr: LLMs + pair programming + how the painter learns) - Day 2 live session (90 min: the painter paints + RAG + course landing) - Light post-class replay |
 | **Compute** | Designed for students' own laptops (SD 1.5 runs fp32 on Apple Silicon at ~5–6 s/img, or slowly on CPU). This Brev launchable is the GPU fallback: every model the week uses is already cached in the image |
 
-> ⚠️ **Model cautions:** On your own laptop, pre-download via `pre_class/week11_preclass_setup.ipynb` (on this Brev launchable the models are already cached, so you can skip it) — SmolLM2 (~3.4GB) + SD 1.5 (~5GB) required; Phi-3 (~7.6GB) optional, ≥16GB RAM only. Never download during class. Stable Diffusion 1.5 lives at `sd-legacy/stable-diffusion-v1-5` — the original `runwayml` repo was taken down; today the Hub redirects both `runwayml/…` and `sd-legacy/…` to `stable-diffusion-v1-5/stable-diffusion-v1-5` (checked Nov 2026). Two big models never share memory: Day 1 never loads SD; Day 2 frees SD before loading the LLM for RAG.
+> ⚠️ **Model cautions:** On your own laptop, pre-download via `pre_class/week11_preclass_setup.ipynb` (on this Brev launchable the required models are already cached, so you can skip it) — SmolLM2 (~3.4GB) + SD 1.5 (~5GB) required; Phi-3 (~7.6GB) optional, ≥16GB RAM only, and not pre-cached on Brev (choosing it there downloads it on demand). Never download during class. Stable Diffusion 1.5 lives at `sd-legacy/stable-diffusion-v1-5` — the original `runwayml` repo was taken down; today the Hub redirects both `runwayml/…` and `sd-legacy/…` to `stable-diffusion-v1-5/stable-diffusion-v1-5` (checked Nov 2026). Two big models never share memory: Day 1 never loads SD; Day 2 frees SD before loading the LLM for RAG.
 
 ## What Students Learn
 
@@ -55,7 +55,7 @@ Day 1 ends on a cliffhanger — can a network that only guesses nudges PAINT? Da
 - **Pre-class** (~30 min — do this **before** Day 1):
   - [Week11_Pre_Class_Study_Guide.md](student_materials/pre_class/Week11_Pre_Class_Study_Guide.md) — intuition primer
   - [Week11_The_Path_To_ChatGPT_Reading.md](student_materials/pre_class/Week11_The_Path_To_ChatGPT_Reading.md) — the 10-minute reading that replaced the opening lecture
-  - [week11_preclass_setup.ipynb](student_materials/pre_class/week11_preclass_setup.ipynb) — the **required** model download on your own laptop (SmolLM2 ~3.4GB + SD 1.5 ~5GB; Phi-3 ~7.6GB optional). Already done for you on this Brev launchable
+  - [week11_preclass_setup.ipynb](student_materials/pre_class/week11_preclass_setup.ipynb) — the **required** model download on your own laptop (SmolLM2 ~3.4GB + SD 1.5 ~5GB; Phi-3 ~7.6GB optional). The required models are already done for you on this Brev launchable
 - **Day 1 live session:**
   - [week11_live_session.ipynb](student_materials/day1_live_session/week11_live_session.ipynb) — the primary notebook
   - [diffusion_by_hand.html](student_materials/day1_live_session/diffusion_by_hand.html) · [inside_generation.html](student_materials/day1_live_session/inside_generation.html) — the diffusion games and the companion cards

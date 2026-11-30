@@ -17,7 +17,7 @@ are defined by the multi-target [`brev/images/dockerfile`](../brev/images/docker
 | `intro-ml-part2` | 6–7 | CPU + torch-cpu + Keras 3 | MNIST, Fashion-MNIST, CIFAR-10 (Keras cache) |
 | `intro-ml-vision` | 8–9 | CUDA + torch + Keras 3 + transformers | Keras datasets; MobileNetV2/ResNet50/EfficientNetB0/Xception weights; CLIP; Bingsu/Cat_and_Dog. (The `flowers/` subset ships in the repo itself.) |
 | `intro-ml-transformers` | 10 | CUDA + torch + transformers + datasets | DistilBERT (+SQuAD), GPT-2, T5-small, pipeline defaults; AG News, IMDB |
-| `intro-ml-genai` | 11 | CUDA + torch + transformers + diffusers | SmolLM2-1.7B-Instruct (the class model), Phi-3-mini-4k-instruct (optional contrast), Stable Diffusion 1.5 (`sd-legacy`), sentiment / NER / zero-shot pipeline defaults |
+| `intro-ml-genai` | 11 | CUDA + torch + transformers + diffusers | SmolLM2-1.7B-Instruct (the class model), Stable Diffusion 1.5 (`sd-legacy`), sentiment / NER / zero-shot pipeline defaults |
 
 Caches are wired image-wide via `SCIKIT_LEARN_DATA`, `SEABORN_DATA`,
 `KERAS_HOME`, and `HF_HOME` (all under `/opt/caches`), so notebooks need no
@@ -87,7 +87,7 @@ Nsight/TURN pieces removed:
 - **Week 11 is laptop-first.** Since the August 2026 restructure, Week 11 runs
   on students' own laptops (its pre-class setup notebook downloads the models).
   Its Launchable is the GPU fallback for students whose laptops can't keep up;
-  every model the week uses (SmolLM2-1.7B, Phi-3-mini, Stable Diffusion 1.5,
+  every model the week needs (SmolLM2-1.7B, Stable Diffusion 1.5,
   and the sentiment/NER/zero-shot pipelines) is already baked into the image,
   so students on Brev skip the setup notebook.
 - **The Rebuild with an LLM homework** (every week's

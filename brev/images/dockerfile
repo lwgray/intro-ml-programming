@@ -6,7 +6,7 @@
 #   part2        weeks 6-7   CPU   + torch (CPU) + Keras 3 + baked Keras datasets
 #   vision       weeks 8-9   GPU   + pretrained backbones, CLIP, cats-vs-dogs
 #   transformers week 10     GPU   + DistilBERT/GPT-2/T5 + AG News/IMDB
-#   genai        week 11     GPU   + SmolLM2-1.7B, Phi-3-mini, Stable Diffusion 1.5, sentiment/NER/zero-shot
+#   genai        week 11     GPU   + SmolLM2-1.7B, Stable Diffusion 1.5, sentiment/NER/zero-shot
 #
 # Build context is the repo root, e.g.:
 #   docker build -f brev/images/dockerfile --target part1 -t ghcr.io/lwgray/intro-ml-part1:latest .
