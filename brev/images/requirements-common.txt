@@ -18,6 +18,9 @@ yellowbrick >= 1.5
 joblib
 pillow
 requests
+# Python 3.12 removed distutils from the standard library; yellowbrick 1.5
+# (Week 5) still imports distutils.version. setuptools restores it.
+setuptools
 
 # Jupyter
 jupyter
