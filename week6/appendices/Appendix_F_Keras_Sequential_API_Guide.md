@@ -112,7 +112,8 @@ import keras
 from keras import layers
 
 model = keras.Sequential([
-    layers.Flatten(input_shape=(28, 28)),      # Input layer
+    keras.Input(shape=(28, 28)),               # Input: one 28×28 image
+    layers.Flatten(),                          # Flatten to 784 values
     layers.Dense(128, activation='relu'),      # Hidden layer 1
     layers.Dense(64, activation='relu'),       # Hidden layer 2
     layers.Dense(10, activation='softmax')     # Output layer
@@ -132,7 +133,8 @@ model = keras.Sequential([
 
 ```python
 model = keras.Sequential()
-model.add(layers.Flatten(input_shape=(28, 28)))
+model.add(keras.Input(shape=(28, 28)))
+model.add(layers.Flatten())
 model.add(layers.Dense(128, activation='relu'))
 model.add(layers.Dense(64, activation='relu'))
 model.add(layers.Dense(10, activation='softmax'))
@@ -154,7 +156,8 @@ model.add(layers.Dense(10, activation='softmax'))
 
 ```python
 model = keras.Sequential([
-    layers.Flatten(input_shape=(28, 28), name='flatten_input'),
+    keras.Input(shape=(28, 28)),
+    layers.Flatten(name='flatten_input'),
     layers.Dense(128, activation='relu', name='hidden_1'),
     layers.Dense(64, activation='relu', name='hidden_2'),
     layers.Dense(10, activation='softmax', name='output')
@@ -208,13 +211,13 @@ parameters = (784 × 128) + 128 = 100,480
 **Converts multi-dimensional input to 1D vector**
 
 ```python
-layers.Flatten(input_shape=None)
+layers.Flatten()
 ```
 
 **Use case: Convert 2D images to 1D for Dense layers**
 
 ```python
-layers.Flatten(input_shape=(28, 28))
+layers.Flatten()   # after keras.Input(shape=(28, 28))
 # Converts 28×28 = 784 values
 ```
 
@@ -266,29 +269,29 @@ model = keras.Sequential([
 
 ---
 
-### Input Layer (Explicit)
+### Input Layer
 
-**Optional: Explicitly define input shape**
+**Define the input shape first**
 
 ```python
-layers.Input(shape)
+keras.Input(shape)
 ```
 
-**Usually not needed for Sequential** (first layer's `input_shape` suffices)
+**Recommended in Keras 3.** Put it first in a Sequential model. The older style, passing `input_shape=` to the first layer, still works but prints a warning.
 
 **Example:**
 ```python
-# These are equivalent:
+# These build the same model:
 
-# Method 1 (common)
+# Older style (prints a warning in Keras 3)
 model = keras.Sequential([
     layers.Flatten(input_shape=(28, 28)),
     ...
 ])
 
-# Method 2 (explicit)
+# Recommended
 model = keras.Sequential([
-    layers.Input(shape=(28, 28)),
+    keras.Input(shape=(28, 28)),
     layers.Flatten(),
     ...
 ])
@@ -1140,7 +1143,8 @@ print(X_train.shape)  # e.g., (60000, 28, 28)
 
 # Ensure Flatten matches
 model = keras.Sequential([
-    layers.Flatten(input_shape=(28, 28)),  # Must match (28, 28)
+    keras.Input(shape=(28, 28)),  # Must match (28, 28)
+    layers.Flatten(),
     ...
 ])
 ```
@@ -1200,10 +1204,10 @@ X_train = X_train / 255.0  # Pixels to 0-1 range
 **Solution:**
 ```python
 # For grayscale images (28×28)
-layers.Flatten(input_shape=(28, 28))
+keras.Input(shape=(28, 28))      # then layers.Flatten()
 
 # For RGB images (32×32×3)
-layers.Flatten(input_shape=(32, 32, 3))
+keras.Input(shape=(32, 32, 3))   # then layers.Flatten()
 ```
 
 ---
@@ -1318,7 +1322,8 @@ print(f"Data range: [{X_train.min()}, {X_train.max()}]")
 # STEP 3: BUILD MODEL
 # ============================================================
 model = keras.Sequential([
-    layers.Flatten(input_shape=(28, 28)),      # 784 inputs
+    keras.Input(shape=(28, 28)),
+    layers.Flatten(),      # 784 inputs
     layers.Dense(128, activation='relu'),      # Hidden layer 1
     layers.Dense(64, activation='relu'),       # Hidden layer 2
     layers.Dense(10, activation='softmax')     # Output layer

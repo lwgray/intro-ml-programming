@@ -49,8 +49,11 @@ model = keras.Sequential([
 ### Common Layers
 
 ```python
+# Input: the shape of one example (first line of the model, once)
+keras.Input(shape=(28, 28))
+
 # Flatten: 2D/3D → 1D
-layers.Flatten(input_shape=(28, 28))
+layers.Flatten()
 
 # Dense (fully connected)
 layers.Dense(units=128, activation='relu')
@@ -59,12 +62,13 @@ layers.Dense(units=128, activation='relu')
 layers.Dropout(rate=0.2)
 ```
 
-### First Layer Only
+### Input Shape: First Line Only
 ```python
-layers.Dense(128, activation='relu', input_shape=(num_features,))
+keras.Input(shape=(num_features,))   # tabular data
 # OR for images:
-layers.Flatten(input_shape=(height, width))
+keras.Input(shape=(height, width))
 ```
+Older tutorials pass `input_shape=` to the first layer instead. That still works in Keras 3, but it prints a warning.
 
 ---
 
@@ -288,7 +292,8 @@ X_train, X_test, y_train, y_test = train_test_split(
 ### MNIST Classifier
 ```python
 model = keras.Sequential([
-    layers.Flatten(input_shape=(28, 28)),
+    keras.Input(shape=(28, 28)),
+    layers.Flatten(),
     layers.Dense(128, activation='relu'),
     layers.Dense(64, activation='relu'),
     layers.Dense(10, activation='softmax')
@@ -298,7 +303,8 @@ model = keras.Sequential([
 ### Binary Classifier
 ```python
 model = keras.Sequential([
-    layers.Dense(64, activation='relu', input_shape=(num_features,)),
+    keras.Input(shape=(num_features,)),
+    layers.Dense(64, activation='relu'),
     layers.Dense(32, activation='relu'),
     layers.Dense(1, activation='sigmoid')
 ])
@@ -307,7 +313,8 @@ model = keras.Sequential([
 ### Regression
 ```python
 model = keras.Sequential([
-    layers.Dense(64, activation='relu', input_shape=(num_features,)),
+    keras.Input(shape=(num_features,)),
+    layers.Dense(64, activation='relu'),
     layers.Dense(32, activation='relu'),
     layers.Dense(1)  # No activation for regression
 ])
@@ -470,7 +477,8 @@ X_test = X_test / 255.0
 
 # Build
 model = keras.Sequential([
-    layers.Flatten(input_shape=(28, 28)),
+    keras.Input(shape=(28, 28)),
+    layers.Flatten(),
     layers.Dense(128, activation='relu'),
     layers.Dense(64, activation='relu'),
     layers.Dense(10, activation='softmax')

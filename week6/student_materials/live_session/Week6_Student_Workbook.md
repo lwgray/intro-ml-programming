@@ -131,7 +131,7 @@ ___________________________________________________________________
 **Parameters:**
 - `units`: Number of ___________
 - `activation`: ___________ function to apply
-- `input_shape`: Required only for ___________ layer
+- `keras.Input(shape=...)`: written once, before the ___________ layer
 
 **Example:**
 ```python
@@ -247,7 +247,8 @@ Output Layer: ___ neurons, ___ activation
 **Code:**
 ```python
 model = keras.Sequential([
-    layers._________(input_shape=(__, __)),
+    keras.Input(shape=(__, __)),
+    layers._________(),
     layers._________(__, activation='___'),
     layers._________(__, activation='___'),
     layers._________(__, activation='___')

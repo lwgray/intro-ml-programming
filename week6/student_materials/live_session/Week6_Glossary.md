@@ -90,7 +90,8 @@ layers.Dense(units, activation='relu')
 
 **Keras syntax:**
 ```python
-layers.Flatten(input_shape=(28, 28))
+keras.Input(shape=(28, 28)),   # one example is a 28×28 image
+layers.Flatten(),             # 28×28 → 784 values
 ```
 
 ---
