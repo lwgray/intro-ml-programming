@@ -133,8 +133,9 @@ brev delete <instance-name>
   shows how many errors came from `____` student blanks (`blank=`). Notebooks
   with blanks and no solutions copy are expected to stop at the first blank;
   any error that isn't a blank (or a follow-on from one) is a real bug.
-- **Known expected failure:** `week9_postclass_solutions.ipynb` needs the
-  student's own photos in `my_data/` by design.
+- **Week 9 post-class** (`week9_postclass_exercise.ipynb` and its solutions)
+  uses the student's own photos in `my_data/`; without that folder it falls
+  back to the in-class flowers, so it runs in tests too.
 - **Runtime (measured Nov 30 2026):** part1 ≈ 5 min, part2 ≈ 20 min (Keras
   training on CPU), vision ≈ 16 min, transformers ≈ 4 min, genai ≈ 5 min. Week 8's `week8_live_session.ipynb`, the one
   students are asked to test, runs in about 2 minutes on the L4.
